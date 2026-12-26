@@ -1,0 +1,1043 @@
+{
+ "uid": "honeypot-overview",
+ "title": "1 Overview",
+ "description": "Who attacks, from where, and how much",
+ "tags": [
+  "honeypot"
+ ],
+ "timezone": "browser",
+ "schemaVersion": 41,
+ "editable": false,
+ "graphTooltip": 1,
+ "refresh": "",
+ "time": {
+  "from": "now-7d",
+  "to": "now"
+ },
+ "panels": [
+  {
+   "type": "stat",
+   "title": "Connections",
+   "description": "TCP connections that were accepted",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "sum(count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"connection.open\"} [$__range]))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "none",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "0",
+     "unit": "locale",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "id": 1,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Addresses",
+   "description": "Different IP addresses",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "count(sum by (ip) (count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"connection.open\"} [$__range])))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "none",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "0",
+     "unit": "locale",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "id": 2,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 4,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Login attempts",
+   "description": "Passwords and keys that were tried",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "sum(count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"auth.attempt\"} [$__range]))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "none",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "0",
+     "unit": "locale",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "id": 3,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Logins that got in",
+   "description": "Attempts with one of the accounts in honeypot.toml",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "sum(count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"auth.attempt\"} | json user=\"user.name\", password=\"honeypot.auth.password\", outcome=\"event.outcome\" | outcome=\"success\" [$__range]))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "none",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "0",
+     "unit": "locale",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "id": 4,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Ran commands",
+   "description": "Sessions of attackers who did more than guess passwords",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "count(sum by (session) (count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"command.input\"} [$__range])))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "none",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "0",
+     "unit": "locale",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "id": 5,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Downloads tried",
+   "description": "Nothing was fetched",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "sum(count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"file.download\"} [$__range]))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "none",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "0",
+     "unit": "locale",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "id": 6,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 20,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Connections over time",
+   "description": "All of them, mostly programs that guess passwords",
+   "interval": "10m",
+   "maxDataPoints": 110,
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "sum(count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"connection.open\"} [$__auto]))",
+     "queryType": "range",
+     "legendFormat": "Connections over time"
+    }
+   ],
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "hidden",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "single",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "locale",
+     "decimals": 0,
+     "min": 0,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#338ced"
+     },
+     "custom": {
+      "drawStyle": "bars",
+      "barAlignment": 1,
+      "fillOpacity": 85,
+      "lineWidth": 0,
+      "barWidthFactor": 0.8,
+      "axisBorderShow": false
+     }
+    },
+    "overrides": []
+   },
+   "id": 7,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 4,
+    "w": 12,
+    "h": 7
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Commands over time",
+   "description": "Only from those who logged in",
+   "interval": "10m",
+   "maxDataPoints": 110,
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "sum(count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"command.input\"} [$__auto]))",
+     "queryType": "range",
+     "legendFormat": "Commands over time"
+    }
+   ],
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "hidden",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "single",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "locale",
+     "decimals": 0,
+     "min": 0,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#00a888"
+     },
+     "custom": {
+      "drawStyle": "bars",
+      "barAlignment": 1,
+      "fillOpacity": 85,
+      "lineWidth": 0,
+      "barWidthFactor": 0.8,
+      "axisBorderShow": false
+     }
+    },
+    "overrides": []
+   },
+   "id": 8,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 4,
+    "w": 12,
+    "h": 7
+   }
+  },
+  {
+   "type": "geomap",
+   "title": "Where they come from",
+   "description": "By the country of the address. Attackers often use computers of others there.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "sum by (country_code, country) (count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"connection.open\"} | country_code!=\"\" [$__range]))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "transformations": [
+    {
+     "id": "labelsToFields",
+     "options": {
+      "mode": "columns"
+     }
+    },
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "renameByName": {
+       "Value #A": "Connections",
+       "Value": "Connections",
+       "country": "Country",
+       "country_code": "Code"
+      }
+     }
+    }
+   ],
+   "options": {
+    "view": {
+     "id": "coords",
+     "lat": 25,
+     "lon": 15,
+     "zoom": 1.6,
+     "allLayers": true
+    },
+    "controls": {
+     "showZoom": true,
+     "mouseWheelZoom": false,
+     "showAttribution": true
+    },
+    "tooltip": {
+     "mode": "details"
+    },
+    "basemap": {
+     "type": "default",
+     "name": "Basemap",
+     "config": {}
+    },
+    "layers": [
+     {
+      "type": "markers",
+      "name": "Connections",
+      "tooltip": true,
+      "location": {
+       "mode": "lookup",
+       "lookup": "Code",
+       "gazetteer": "public/gazetteer/countries.json"
+      },
+      "config": {
+       "showLegend": false,
+       "style": {
+        "color": {
+         "fixed": "#338ced"
+        },
+        "opacity": 0.55,
+        "size": {
+         "field": "Connections",
+         "min": 4,
+         "max": 28,
+         "fixed": 6
+        },
+        "symbol": {
+         "fixed": "img/icons/marker/circle.svg",
+         "mode": "fixed"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "locale",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "id": 9,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 11,
+    "w": 14,
+    "h": 13
+   }
+  },
+  {
+   "type": "table",
+   "title": "Countries",
+   "description": "Those with the most connections",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "topk(15, sum by (country) (count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"connection.open\"} | country!=\"\" [$__range])))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "sortBy": [
+     {
+      "displayName": "Connections",
+      "desc": true
+     }
+    ]
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "auto",
+      "inspect": true,
+      "filterable": false
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Connections"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 170
+       },
+       {
+        "id": "unit",
+        "value": "locale"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "text"
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       },
+       {
+        "id": "min",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "transformations": [
+    {
+     "id": "labelsToFields",
+     "options": {
+      "mode": "columns"
+     }
+    },
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "country": 0,
+       "Value #A": 1,
+       "Value": 2
+      },
+      "renameByName": {
+       "country": "Country",
+       "Value #A": "Connections",
+       "Value": "Connections"
+      }
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Connections",
+        "desc": true
+       }
+      ]
+     }
+    }
+   ],
+   "id": 10,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 14,
+    "y": 11,
+    "w": 10,
+    "h": 13
+   }
+  },
+  {
+   "type": "table",
+   "title": "Networks",
+   "description": "Hosting companies and internet providers",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "topk(15, sum by (network) (count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"connection.open\"} | network!=\"\" [$__range])))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "sortBy": [
+     {
+      "displayName": "Connections",
+      "desc": true
+     }
+    ]
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "auto",
+      "inspect": true,
+      "filterable": false
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Connections"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 170
+       },
+       {
+        "id": "unit",
+        "value": "locale"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "text"
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       },
+       {
+        "id": "min",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "transformations": [
+    {
+     "id": "labelsToFields",
+     "options": {
+      "mode": "columns"
+     }
+    },
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "network": 0,
+       "Value #A": 1,
+       "Value": 2
+      },
+      "renameByName": {
+       "network": "Network",
+       "Value #A": "Connections",
+       "Value": "Connections"
+      }
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Connections",
+        "desc": true
+       }
+      ]
+     }
+    }
+   ],
+   "id": 11,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 24,
+    "w": 10,
+    "h": 11
+   }
+  },
+  {
+   "type": "table",
+   "title": "Addresses",
+   "description": "Click an address to see all it did",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "topk(15, sum by (ip, country, network) (count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"connection.open\"} [$__range])))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "sortBy": [
+     {
+      "displayName": "Connections",
+      "desc": true
+     }
+    ]
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "auto",
+      "inspect": true,
+      "filterable": false
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Connections"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 170
+       },
+       {
+        "id": "unit",
+        "value": "locale"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "text"
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       },
+       {
+        "id": "min",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Address"
+      },
+      "properties": [
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Everything from this address",
+          "url": "/d/honeypot-attacker/?var-ip=${__data.fields.Address}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Address"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 140
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Country"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 130
+       }
+      ]
+     }
+    ]
+   },
+   "transformations": [
+    {
+     "id": "labelsToFields",
+     "options": {
+      "mode": "columns"
+     }
+    },
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "ip": 0,
+       "country": 1,
+       "network": 2,
+       "Value #A": 3,
+       "Value": 4
+      },
+      "renameByName": {
+       "ip": "Address",
+       "country": "Country",
+       "network": "Network",
+       "Value #A": "Connections",
+       "Value": "Connections"
+      }
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Connections",
+        "desc": true
+       }
+      ]
+     }
+    }
+   ],
+   "id": 12,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 10,
+    "y": 24,
+    "w": 14,
+    "h": 11
+   }
+  },
+  {
+   "type": "text",
+   "title": "",
+   "transparent": true,
+   "options": {
+    "mode": "markdown",
+    "content": "Country and network: [IP Geolocation by DB-IP](https://db-ip.com)"
+   },
+   "id": 13,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 35,
+    "w": 24,
+    "h": 2
+   }
+  }
+ ],
+ "templating": {
+  "list": [
+   {
+    "name": "sensor",
+    "label": "Honeypot",
+    "type": "query",
+    "datasource": {
+     "type": "loki",
+     "uid": "honeypot-loki"
+    },
+    "query": {
+     "label": "sensor",
+     "stream": "{job=\"honeypot\"}",
+     "type": 1,
+     "refId": "v"
+    },
+    "definition": "",
+    "includeAll": true,
+    "allValue": ".+",
+    "multi": true,
+    "refresh": 2,
+    "sort": 1,
+    "current": {
+     "text": [
+      "All"
+     ],
+     "value": [
+      "$__all"
+     ]
+    }
+   }
+  ]
+ },
+ "links": [
+  {
+   "type": "dashboards",
+   "tags": [
+    "honeypot"
+   ],
+   "title": "Dashboards",
+   "asDropdown": false,
+   "includeVars": false,
+   "keepTime": true,
+   "icon": "external link"
+  }
+ ]
+}

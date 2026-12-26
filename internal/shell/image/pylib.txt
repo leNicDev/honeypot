@@ -1,0 +1,3015 @@
+# Parts of the standard library, for the imitated Python only. Each starts
+# with a line "#: name". Not taken from CPython.
+#: abc
+class ABCMeta(type): pass
+class ABC: pass
+def abstractmethod(f): return f
+abstractproperty = property
+#: typing
+class _Any:
+    def __getitem__(self, k): return self
+    def __call__(self, *a, **k): return a[0] if a else self
+    def __or__(self, o): return self
+    def __ror__(self, o): return self
+Any = Union = Optional = List = Dict = Tuple = Set = FrozenSet = Callable = Iterable = Iterator = Generator = Sequence = Mapping = Type = ClassVar = Final = Literal = Awaitable = Coroutine = IO = TextIO = BinaryIO = Text = AnyStr = Annotated = Deque = DefaultDict = Hashable = Pattern = Match = Self = _Any()
+TYPE_CHECKING = False
+def TypeVar(*a, **k): return Any
+def cast(t, v): return v
+def overload(f): return f
+def final(f): return f
+def NewType(n, t): return t
+class Generic: pass
+class Protocol: pass
+class NamedTuple: pass
+class TypedDict(dict): pass
+#: types
+class SimpleNamespace:
+    def __init__(self, **k):
+        for a in k: setattr(self, a, k[a])
+    def __repr__(self): return "namespace(" + ", ".join(k + "=" + repr(v) for k, v in self.__dict__.items()) + ")"
+    def __eq__(self, o): return self.__dict__ == o.__dict__
+FunctionType = LambdaType = type(lambda: 0)
+GeneratorType = type(x for x in ())
+NoneType = type(None)
+BuiltinFunctionType = type(len)
+ModuleType = type(__import__("sys"))
+class MethodType:
+    def __init__(self, f, o): self.f = f; self.o = o
+    def __call__(self, *a, **k): return self.f(self.o, *a, **k)
+#: operator
+def add(a, b): return a + b
+def sub(a, b): return a - b
+def mul(a, b): return a * b
+def truediv(a, b): return a / b
+def floordiv(a, b): return a // b
+def mod(a, b): return a % b
+def pow(a, b): return a ** b
+def and_(a, b): return a & b
+def or_(a, b): return a | b
+def xor(a, b): return a ^ b
+def lshift(a, b): return a << b
+def rshift(a, b): return a >> b
+def neg(a): return -a
+def not_(a): return not a
+def inv(a): return ~a
+invert = inv
+def eq(a, b): return a == b
+def ne(a, b): return a != b
+def lt(a, b): return a < b
+def le(a, b): return a <= b
+def gt(a, b): return a > b
+def ge(a, b): return a >= b
+def is_(a, b): return a is b
+def contains(a, b): return b in a
+def concat(a, b): return a + b
+def index(a): return a.__index__() if hasattr(a, "__index__") else a
+def getitem(a, b): return a[b]
+def setitem(a, b, c): a[b] = c
+def delitem(a, b): del a[b]
+def truth(a): return bool(a)
+def itemgetter(*k):
+    if len(k) == 1: return lambda o: o[k[0]]
+    return lambda o: tuple(o[i] for i in k)
+def _attr(o, n):
+    for p in n.split("."): o = getattr(o, p)
+    return o
+def attrgetter(*k):
+    if len(k) == 1: return lambda o: _attr(o, k[0])
+    return lambda o: tuple(_attr(o, n) for n in k)
+def methodcaller(n, *a, **k): return lambda o: getattr(o, n)(*a, **k)
+#: itertools
+class count:
+    def __init__(self, start=0, step=1): self._n = start; self._s = step
+    def __iter__(self): return self
+    def __next__(self): n = self._n; self._n = n + self._s; return n
+    def __repr__(self): return "count(%r)" % self._n if self._s == 1 else "count(%r, %r)" % (self._n, self._s)
+def cycle(it):
+    s = list(it)
+    while s:
+        for x in s: yield x
+def repeat(o, times=None):
+    if times is None:
+        while True: yield o
+    for _ in range(times): yield o
+class chain:
+    def __init__(self, *its): self._it = self._all(its)
+    def _all(self, its):
+        for it in its:
+            for x in it: yield x
+    def __iter__(self): return self._it
+    def __next__(self): return next(self._it)
+    @classmethod
+    def from_iterable(cls, its):
+        c = cls()
+        c._it = c._all(its)
+        return c
+def islice(it, *a):
+    s = (0, a[0], 1) if len(a) == 1 else (a[0] or 0, a[1], a[2] if len(a) > 2 else 1)
+    start, stop, step = s
+    if stop is not None and start >= stop: return
+    i = 0
+    for x in it:
+        if i >= start and (i - start) % (step or 1) == 0: yield x
+        i += 1
+        if stop is not None and i >= stop: return
+def product(*its, repeat=1):
+    pools = [list(p) for p in its] * repeat
+    n = [0] * len(pools)
+    if not all(pools): return
+    while True:
+        yield tuple(p[i] for p, i in zip(pools, n))
+        k = len(pools) - 1
+        while k >= 0:
+            n[k] += 1
+            if n[k] < len(pools[k]): break
+            n[k] = 0
+            k -= 1
+        if k < 0: return
+def permutations(it, r=None):
+    pool = tuple(it)
+    r = len(pool) if r is None else r
+    def go(used, out):
+        if len(out) == r:
+            yield tuple(out)
+            return
+        for i, x in enumerate(pool):
+            if i not in used: yield from go(used + [i], out + [x])
+    yield from go([], [])
+def combinations(it, r):
+    pool = tuple(it)
+    def go(at, out):
+        if len(out) == r:
+            yield tuple(out)
+            return
+        for i in range(at, len(pool)): yield from go(i + 1, out + [pool[i]])
+    yield from go(0, [])
+def combinations_with_replacement(it, r):
+    pool = tuple(it)
+    def go(at, out):
+        if len(out) == r:
+            yield tuple(out)
+            return
+        for i in range(at, len(pool)): yield from go(i, out + [pool[i]])
+    yield from go(0, [])
+def zip_longest(*its, fillvalue=None):
+    its = [iter(i) for i in its]
+    end = object()
+    left = len(its)
+    done = [False] * left
+    while True:
+        row = []
+        for i, it in enumerate(its):
+            v = end if done[i] else next(it, end)
+            if v is end:
+                if not done[i]:
+                    done[i] = True
+                    left -= 1
+                    if not left: return
+                v = fillvalue
+            row.append(v)
+        yield tuple(row)
+def groupby(it, key=None):
+    group = None
+    for x in it:
+        k = key(x) if key else x
+        if group is None or k != group[0]:
+            if group is not None: yield group[0], iter(group[1])
+            group = (k, [])
+        group[1].append(x)
+    if group is not None: yield group[0], iter(group[1])
+def accumulate(it, func=None, initial=None):
+    total = initial
+    first = initial is None
+    if not first: yield total
+    for x in it:
+        total = x if first else func(total, x) if func else total + x
+        first = False
+        yield total
+def takewhile(f, it):
+    for x in it:
+        if not f(x): return
+        yield x
+def dropwhile(f, it):
+    drop = True
+    for x in it:
+        if drop and f(x): continue
+        drop = False
+        yield x
+def filterfalse(f, it):
+    for x in it:
+        if not (f(x) if f else x): yield x
+def compress(d, s): return (x for x, k in zip(d, s) if k)
+def starmap(f, it): return (f(*a) for a in it)
+def pairwise(it):
+    before = []
+    for x in it:
+        if before: yield before[0], x
+        before = [x]
+def batched(it, n):
+    b = []
+    for x in it:
+        b.append(x)
+        if len(b) == n:
+            yield tuple(b)
+            b = []
+    if b: yield tuple(b)
+def tee(it, n=2):
+    s = list(it)
+    return tuple(iter(s) for _ in range(n))
+#: functools
+def reduce(f, it, *start):
+    it = iter(it)
+    if start: v = start[0]
+    else:
+        try: v = next(it)
+        except StopIteration: raise TypeError("reduce() of empty iterable with no initial value") from None
+    for x in it: v = f(v, x)
+    return v
+class partial:
+    def __init__(self, func, /, *args, **keywords):
+        self.func = func; self.args = args; self.keywords = keywords
+    def __call__(self, *a, **k): return self.func(*self.args, *a, **{**self.keywords, **k})
+def update_wrapper(w, f, *a, **k):
+    for n in ("__name__", "__qualname__", "__doc__", "__module__"):
+        try: setattr(w, n, getattr(f, n))
+        except AttributeError: pass
+    w.__wrapped__ = f
+    return w
+def wraps(f, *a, **k): return lambda w: update_wrapper(w, f)
+def lru_cache(maxsize=128, typed=False):
+    def deco(f):
+        seen = {}
+        info = [0, 0]
+        def wrapper(*a, **k):
+            key = (a, tuple(sorted(k.items())))
+            if key in seen:
+                info[0] += 1
+                return seen[key]
+            info[1] += 1
+            v = seen[key] = f(*a, **k)
+            return v
+        wrapper.cache_clear = seen.clear
+        wrapper.cache_info = lambda: _CacheInfo(info[0], info[1], size, len(seen))
+        return update_wrapper(wrapper, f)
+    if callable(maxsize):
+        f, size = maxsize, 128
+        return deco(f)
+    size = maxsize
+    return deco
+class _CacheInfo:
+    def __init__(self, *a): self.hits, self.misses, self.maxsize, self.currsize = a
+    def __repr__(self): return "CacheInfo(hits=%r, misses=%r, maxsize=%r, currsize=%r)" % (self.hits, self.misses, self.maxsize, self.currsize)
+def cache(f): return lru_cache(None)(f)
+class cached_property:
+    def __init__(self, f): self.f = f; self.n = f.__name__
+    def __get__(self, o, c=None):
+        if o is None: return self
+        v = o.__dict__[self.n] = self.f(o)
+        object.__setattr__(o, self.n, v)
+        return v
+def cmp_to_key(f):
+    class K:
+        def __init__(self, v): self.v = v
+        def __lt__(self, o): return f(self.v, o.v) < 0
+        def __gt__(self, o): return f(self.v, o.v) > 0
+        def __eq__(self, o): return f(self.v, o.v) == 0
+    return K
+def total_ordering(c):
+    if hasattr(c, "__lt__"):
+        c.__gt__ = lambda a, b: not (a < b or a == b)
+        c.__le__ = lambda a, b: a < b or a == b
+        c.__ge__ = lambda a, b: not a < b
+    return c
+def singledispatch(f):
+    kinds = {}
+    def call(*a, **k):
+        for t in kinds:
+            if isinstance(a[0], t): return kinds[t](*a, **k)
+        return f(*a, **k)
+    def register(t):
+        def deco(g): kinds[t] = g; return g
+        return deco
+    call.register = register
+    return call
+#: collections
+class OrderedDict(dict):
+    def __repr__(self): return "OrderedDict(" + (repr(dict(self)) if self else "") + ")"
+    def move_to_end(self, k, last=True):
+        v = self.pop(k)
+        if last: self[k] = v
+        else:
+            items = [(k, v)] + list(self.items())
+            self.clear()
+            self.update(items)
+class defaultdict(dict):
+    def __init__(self, default_factory=None, *a, **k):
+        super().__init__(*a, **k)
+        self.default_factory = default_factory
+    def __missing__(self, k):
+        if self.default_factory is None: raise KeyError(k)
+        v = self[k] = self.default_factory()
+        return v
+    def __repr__(self): return "defaultdict(%r, %r)" % (self.default_factory, dict(self))
+class Counter(dict):
+    def __init__(self, it=(), **k):
+        super().__init__()
+        self.update(it, **k)
+    def update(self, it=(), **k):
+        if hasattr(it, "items"):
+            for a, n in it.items(): self[a] = self[a] + n
+        else:
+            for a in it: self[a] = self[a] + 1
+        for a in k: self[a] = self[a] + k[a]
+    def subtract(self, it=()):
+        if hasattr(it, "items"):
+            for a, n in it.items(): self[a] = self[a] - n
+        else:
+            for a in it: self[a] = self[a] - 1
+    def __missing__(self, k): return 0
+    def most_common(self, n=None):
+        s = sorted(self.items(), key=lambda p: p[1], reverse=True)
+        return s if n is None else s[:n]
+    def elements(self):
+        for a, n in self.items():
+            for _ in range(n): yield a
+    def total(self): return sum(self.values())
+    def __add__(self, o):
+        c = Counter(self)
+        c.update(o)
+        return Counter({a: n for a, n in c.items() if n > 0})
+    def __sub__(self, o):
+        c = Counter(self)
+        c.subtract(o)
+        return Counter({a: n for a, n in c.items() if n > 0})
+    def __repr__(self): return "Counter(" + ("{" + ", ".join("%r: %r" % p for p in self.most_common()) + "}" if self else "") + ")"
+class deque:
+    def __init__(self, it=(), maxlen=None):
+        self._l = []
+        self.maxlen = maxlen
+        self.extend(it)
+    def append(self, x):
+        self._l.append(x)
+        if self.maxlen is not None and len(self._l) > self.maxlen: self._l.pop(0)
+    def appendleft(self, x):
+        self._l.insert(0, x)
+        if self.maxlen is not None and len(self._l) > self.maxlen: self._l.pop()
+    def pop(self):
+        if not self._l: raise IndexError("pop from an empty deque")
+        return self._l.pop()
+    def popleft(self):
+        if not self._l: raise IndexError("pop from an empty deque")
+        return self._l.pop(0)
+    def extend(self, it):
+        for x in it: self.append(x)
+    def extendleft(self, it):
+        for x in it: self.appendleft(x)
+    def clear(self): self._l = []
+    def copy(self): return deque(self._l, self.maxlen)
+    def count(self, x): return self._l.count(x)
+    def index(self, x): return self._l.index(x)
+    def remove(self, x): self._l.remove(x)
+    def reverse(self): self._l.reverse()
+    def rotate(self, n=1):
+        if self._l:
+            n %= len(self._l)
+            self._l = self._l[-n:] + self._l[:-n] if n else self._l
+    def __len__(self): return len(self._l)
+    def __iter__(self): return iter(self._l)
+    def __contains__(self, x): return x in self._l
+    def __getitem__(self, i): return self._l[i]
+    def __setitem__(self, i, v): self._l[i] = v
+    def __delitem__(self, i): del self._l[i]
+    def __eq__(self, o): return isinstance(o, deque) and self._l == o._l
+    def __repr__(self): return "deque(" + repr(self._l) + (")" if self.maxlen is None else ", maxlen=%d)" % self.maxlen)
+class ChainMap(dict):
+    def __init__(self, *maps):
+        super().__init__()
+        self.maps = list(maps) or [{}]
+        for m in reversed(self.maps): self.update(m)
+class UserDict(dict): pass
+class UserList(list): pass
+class UserString(str): pass
+def namedtuple(typename, field_names, *, rename=False, defaults=None, module=None):
+    if isinstance(field_names, str): field_names = field_names.replace(",", " ").split()
+    names = tuple(field_names)
+    defaults = tuple(defaults or ())
+    def __new__(cls, *a, **k):
+        v = list(a)
+        for i in range(len(a), len(names)):
+            n = names[i]
+            if n in k: v.append(k.pop(n))
+            elif i >= len(names) - len(defaults): v.append(defaults[i - len(names)])
+        if len(v) < len(names): raise TypeError("%s.__new__() missing %d required positional argument%s: %s" % (typename, len(names) - len(v), "" if len(names) - len(v) == 1 else "s", " and ".join(repr(n) for n in names[len(v):])))
+        if len(v) > len(names): raise TypeError("%s.__new__() takes %d positional arguments but %d were given" % (typename, len(names) + 1, len(v) + 1))
+        o = tuple.__new__(cls, v)
+        for n, x in zip(names, v): object.__setattr__(o, n, x)
+        return o
+    def __repr__(self): return self.__class__.__name__ + "(" + ", ".join("%s=%r" % p for p in zip(names, tuple(self))) + ")"
+    def __setattr__(self, n, v): raise AttributeError("can't set attribute")
+    return type(typename, (tuple,), {"__new__": __new__, "__repr__": __repr__, "__setattr__": __setattr__, "_fields": names, "__match_args__": names, "__init__": lambda self, *a, **k: None,
+        "_asdict": lambda self: dict(zip(names, tuple(self))), "_replace": lambda self, **k: self.__class__(*[k.get(n, x) for n, x in zip(names, tuple(self))]), "_make": classmethod(lambda cls, it: cls(*it))})
+#: collections.abc
+class _Kind: pass
+Iterable = Iterator = Mapping = MutableMapping = Sequence = MutableSequence = Callable = Hashable = Set = Generator = Awaitable = Coroutine = Container = Sized = Collection = _Kind
+#: contextlib
+class _Manager:
+    def __init__(self, g): self.g = g
+    def __enter__(self): return next(self.g)
+    def __exit__(self, t, v, tb):
+        if t is None:
+            next(self.g, None)
+            return False
+        try: self.g.throw(v)
+        except StopIteration: return True
+        except BaseException as e:
+            if e is v: return False
+            raise
+        return True
+    def __call__(self, f):
+        def inner(*a, **k):
+            with self: return f(*a, **k)
+        return inner
+def contextmanager(f): return lambda *a, **k: _Manager(f(*a, **k))
+class suppress:
+    def __init__(self, *e): self.e = e
+    def __enter__(self): return None
+    def __exit__(self, t, v, tb): return t is not None and issubclass(t, self.e)
+class closing:
+    def __init__(self, o): self.o = o
+    def __enter__(self): return self.o
+    def __exit__(self, *a): self.o.close()
+class nullcontext:
+    def __init__(self, o=None): self.o = o
+    def __enter__(self): return self.o
+    def __exit__(self, *a): pass
+class redirect_stdout:
+    _n = "stdout"
+    def __init__(self, f): self.f = f
+    def __enter__(self):
+        import sys
+        self.old = getattr(sys, self._n)
+        setattr(sys, self._n, self.f)
+        return self.f
+    def __exit__(self, *a):
+        import sys
+        setattr(sys, self._n, self.old)
+class redirect_stderr(redirect_stdout): _n = "stderr"
+#: dataclasses
+class _Field:
+    def __init__(self, default, factory, init, repr): self.default = default; self.factory = factory; self.init = init; self.repr = repr
+MISSING = object()
+def field(*, default=MISSING, default_factory=MISSING, init=True, repr=True, **k): return _Field(default, default_factory, init, repr)
+def dataclass(cls=None, /, *, init=True, repr=True, eq=True, order=False, frozen=False, **k):
+    if cls is None: return lambda c: dataclass(c, init=init, repr=repr, eq=eq, order=order, frozen=frozen)
+    text = __builtins_repr
+    names = []
+    for c in reversed(cls.__mro__):
+        for n in c.__dict__.get("__annotations__", {}):
+            if n not in names: names.append(n)
+    fields = {}
+    for n in names:
+        d = getattr(cls, n, MISSING)
+        fields[n] = d if isinstance(d, _Field) else _Field(d, MISSING, True, True)
+    def __init__(self, *a, **kw):
+        a = list(a)
+        lost = []
+        for n in names:
+            f = fields[n]
+            if f.init and a: v = a.pop(0)
+            elif n in kw: v = kw.pop(n)
+            elif f.default is not MISSING: v = f.default
+            elif f.factory is not MISSING: v = f.factory()
+            else:
+                lost.append(text(n))
+                continue
+            object.__setattr__(self, n, v)
+        if lost: raise TypeError("%s.__init__() missing %d required positional argument%s: %s" % (cls.__name__, len(lost), "" if len(lost) == 1 else "s", " and ".join(lost)))
+        if a: raise TypeError("%s.__init__() takes %d positional arguments but %d were given" % (cls.__name__, len(names) + 1, len(names) + 1 + len(a)))
+        if kw: raise TypeError("%s.__init__() got an unexpected keyword argument %r" % (cls.__name__, list(kw)[0]))
+        if hasattr(self, "__post_init__"): self.__post_init__()
+    key = lambda o: tuple(getattr(o, n) for n in names)
+    if init: cls.__init__ = __init__
+    if repr: cls.__repr__ = lambda self: self.__class__.__name__ + "(" + ", ".join(n + "=" + text(getattr(self, n)) for n in names if fields[n].repr) + ")"
+    if eq: cls.__eq__ = lambda self, o: key(self) == key(o) if o.__class__ is self.__class__ else NotImplemented
+    if order:
+        cls.__lt__ = lambda self, o: key(self) < key(o)
+        cls.__gt__ = lambda self, o: key(self) > key(o)
+        cls.__le__ = lambda self, o: key(self) <= key(o)
+        cls.__ge__ = lambda self, o: key(self) >= key(o)
+    if frozen:
+        cls.__hash__ = lambda self: hash(key(self))
+        def __setattr__(self, n, v): raise FrozenInstanceError("cannot assign to field " + text(n))
+        cls.__setattr__ = __setattr__
+    cls.__match_args__ = tuple(names)
+    cls.__dataclass_fields__ = names
+    return cls
+class FrozenInstanceError(AttributeError): pass
+__builtins_repr = repr
+def asdict(o):
+    if hasattr(o, "__dataclass_fields__"): return {n: asdict(getattr(o, n)) for n in o.__dataclass_fields__}
+    if isinstance(o, list): return [asdict(x) for x in o]
+    return o
+def astuple(o): return tuple(getattr(o, n) for n in o.__dataclass_fields__)
+def replace(o, **k): return o.__class__(**{**{n: getattr(o, n) for n in o.__dataclass_fields__}, **k})
+def fields(o): return tuple(o.__dataclass_fields__)
+def is_dataclass(o): return hasattr(o, "__dataclass_fields__")
+#: copy
+def copy(o):
+    if hasattr(o, "__copy__"): return o.__copy__()
+    if isinstance(o, list): return list(o)
+    if isinstance(o, dict): return dict(o)
+    if isinstance(o, set): return set(o)
+    return _object(o, lambda v: v)
+def deepcopy(o, memo=None):
+    if hasattr(o, "__deepcopy__"): return o.__deepcopy__({})
+    t = type(o)
+    if t is list: return [deepcopy(x) for x in o]
+    if t is dict: return {k: deepcopy(v) for k, v in o.items()}
+    if t is set: return set(o)
+    if t is tuple: return tuple(deepcopy(x) for x in o)
+    return _object(o, deepcopy)
+def _object(o, f):
+    if o is None or isinstance(o, (int, float, str, bytes, tuple, bool, range)) or not hasattr(o, "__dict__") or type(o).__name__ in ("function", "type", "module", "method"): return o
+    n = object.__new__(type(o))
+    for k, v in o.__dict__.items(): object.__setattr__(n, k, f(v))
+    return n
+#: queue
+import threading as _t, time as _time
+class Empty(Exception): pass
+class Full(Exception): pass
+class Queue:
+    def __init__(self, maxsize=0): self.maxsize = maxsize; self.queue = []; self.unfinished_tasks = 0
+    def put(self, x, block=True, timeout=None):
+        if self.maxsize > 0 and not _t._wait(lambda: len(self.queue) < self.maxsize, timeout if block else 0): raise Full
+        self._put(x)
+        self.unfinished_tasks += 1
+    def _put(self, x): self.queue.append(x)
+    def put_nowait(self, x): self.put(x, False)
+    def get(self, block=True, timeout=None):
+        if not _t._wait(lambda: bool(self.queue), timeout if block else 0): raise Empty
+        return self._get()
+    def _get(self): return self.queue.pop(0)
+    def get_nowait(self): return self.get(False)
+    def empty(self): return not self.queue
+    def full(self): return 0 < self.maxsize <= len(self.queue)
+    def qsize(self): return len(self.queue)
+    def task_done(self): self.unfinished_tasks -= 1
+    def join(self): _t._wait(lambda: self.unfinished_tasks <= 0, None)
+class LifoQueue(Queue):
+    def _get(self): return self.queue.pop()
+class PriorityQueue(Queue):
+    def _put(self, x): self.queue.append(x); self.queue.sort()
+SimpleQueue = Queue
+#: threading
+class Thread:
+    _count = 0
+    def __init__(self, group=None, target=None, name=None, args=(), kwargs=None, *, daemon=None):
+        Thread._count += 1
+        self.name = name or "Thread-%d" % Thread._count + (" (%s)" % target.__name__ if target is not None and hasattr(target, "__name__") else "")
+        self._target = target; self._args = args; self._kwargs = kwargs or {}; self.daemon = bool(daemon); self._state = 0; self.ident = None
+    def run(self):
+        if self._target is not None: self._target(*self._args, **self._kwargs)
+    def start(self):
+        if self._state: raise RuntimeError("threads can only be started once")
+        self._state = 1
+        self.ident = 140000000000000 + Thread._count * 8392704
+        _start(self.name, self.daemon, self._run, self)
+    def _run(self):
+        try: self.run()
+        finally: self._state = 2
+    def join(self, timeout=None):
+        if not self._state: raise RuntimeError("cannot join thread before it is started")
+        _wait(lambda: self._state == 2, timeout)
+    def is_alive(self): return self._state == 1
+    def setDaemon(self, d): self.daemon = d
+    def setName(self, n): self.name = n
+    def getName(self): return self.name
+    def __repr__(self): return "<%s(%s, %s)>" % (self.__class__.__name__, self.name, ("initial", "started " + str(self.ident), "stopped " + str(self.ident))[self._state])
+class _Main(Thread):
+    def __init__(self): self.name = "MainThread"; self.daemon = False; self._state = 1; self.ident = 140000000000000
+    def __repr__(self): return "<_MainThread(MainThread, started %d)>" % (0x7f0000000000 | id(self) & 0xfffffff000)
+_main = _Main()
+def current_thread(): return _current() or _main
+currentThread = current_thread
+def main_thread(): return _main
+def active_count(): return len(enumerate())
+def enumerate(): return [_main] + _alive()
+def get_ident(): return current_thread().ident
+get_native_id = get_ident
+class Timer(Thread):
+    def __init__(self, interval, function, args=None, kwargs=None):
+        Thread.__init__(self)
+        self.interval = interval; self.function = function; self.args = args or []; self.kwargs = kwargs or {}; self._off = False
+    def cancel(self): self._off = True
+    def run(self):
+        _wait(lambda: self._off, self.interval)
+        if not self._off: self.function(*self.args, **self.kwargs)
+class Lock:
+    def __init__(self): self._n = 0
+    def acquire(self, blocking=True, timeout=-1):
+        if not _wait(lambda: self._free(), (None if timeout < 0 else timeout) if blocking else 0): return False
+        self._n += 1
+        self._owner = get_ident()
+        return True
+    def _free(self): return self._n == 0
+    def release(self):
+        if not self._n: raise RuntimeError("release unlocked lock")
+        self._n -= 1
+    def locked(self): return self._n > 0
+    def __enter__(self): return self.acquire()
+    def __exit__(self, *a): self.release()
+class RLock(Lock):
+    def _free(self): return self._n == 0 or self._owner == get_ident()
+class Semaphore(Lock):
+    def __init__(self, value=1): self._v = value
+    def acquire(self, blocking=True, timeout=None):
+        if not _wait(lambda: self._v > 0, timeout if blocking else 0): return False
+        self._v -= 1
+        return True
+    def release(self, n=1): self._v += n
+BoundedSemaphore = Semaphore
+class Event:
+    def __init__(self): self._set = False
+    def set(self): self._set = True
+    def clear(self): self._set = False
+    def is_set(self): return self._set
+    isSet = is_set
+    def wait(self, timeout=None): return _wait(lambda: self._set, timeout)
+class Condition(RLock):
+    def __init__(self, lock=None): super().__init__(); self._w = 0
+    def wait(self, timeout=None):
+        n = self._w
+        held, self._n = self._n, 0
+        ok = _wait(lambda: self._w > n, timeout)
+        self._n = held
+        return ok
+    def notify(self, n=1): self._w += 1
+    notify_all = notify
+class local: pass
+#: concurrent.futures
+import threading as _t
+class Future:
+    def __init__(self): self._d = False; self._e = None; self._r = None; self._c = []
+    def done(self): return self._d
+    def result(self, timeout=None):
+        if not _t._wait(lambda: self._d, timeout): raise TimeoutError()
+        if self._e: raise self._e
+        return self._r
+    def exception(self, timeout=None):
+        _t._wait(lambda: self._d, timeout)
+        return self._e
+    def cancel(self): return False
+    def add_done_callback(self, f):
+        if self._d: f(self)
+        else: self._c.append(f)
+    def _run(self, f, a, k):
+        try: self._r = f(*a, **k)
+        except Exception as e: self._e = e
+        self._d = True
+        for c in self._c: c(self)
+class ThreadPoolExecutor:
+    def __init__(self, max_workers=None, *a, **k): self._f = []; self._s = _t.Semaphore(max_workers or 8)
+    def submit(self, f, *a, **k):
+        r = Future()
+        def work():
+            with self._s: r._run(f, a, k)
+        self._f.append(r)
+        _t.Thread(target=work, daemon=True).start()
+        return r
+    def map(self, f, *its, timeout=None, chunksize=1):
+        fs = [self.submit(f, *a) for a in zip(*its)]
+        return (r.result() for r in fs)
+    def shutdown(self, wait=True, **k):
+        for r in self._f: r.exception()
+    def __enter__(self): return self
+    def __exit__(self, *a): self.shutdown()
+ProcessPoolExecutor = ThreadPoolExecutor
+def as_completed(fs, timeout=None):
+    fs = list(fs)
+    while fs:
+        _t._wait(lambda: any(f._d for f in fs), timeout)
+        for f in [f for f in fs if f._d]:
+            fs.remove(f)
+            yield f
+def wait(fs, timeout=None, return_when=None):
+    for f in fs: f.exception(timeout)
+    return set(fs), set()
+#: multiprocessing
+import threading as _t, queue as _q, os as _os
+class Process(_t.Thread):
+    _n = 0
+    def __init__(self, group=None, target=None, name=None, args=(), kwargs={}, *, daemon=None):
+        Process._n += 1
+        super().__init__(None, target, name or "Process-%d" % Process._n, args, kwargs, daemon=daemon)
+        self.pid = None
+    def start(self): self.pid = _os.getpid() + Process._n; super().start()
+    @property
+    def exitcode(self): return 0 if self._state == 2 else None
+    def terminate(self): self._state = 2
+    kill = terminate
+    def close(self): pass
+Queue = JoinableQueue = SimpleQueue = _q.Queue
+Lock = _t.Lock
+Event = _t.Event
+def cpu_count(): return _os.cpu_count()
+def current_process(): return _t.current_thread()
+def freeze_support(): pass
+def set_start_method(*a, **k): pass
+class Value:
+    def __init__(self, t, v=0, lock=True): self.value = v; self._l = _t.RLock()
+    def get_lock(self): return self._l
+class Pool:
+    def __init__(self, *a, **k): pass
+    def map(self, f, it, chunksize=None): return [f(x) for x in it]
+    def imap(self, f, it, chunksize=None): return (f(x) for x in it)
+    imap_unordered = imap
+    def starmap(self, f, it, chunksize=None): return [f(*x) for x in it]
+    def apply(self, f, args=(), kwds={}): return f(*args, **kwds)
+    def apply_async(self, f, args=(), kwds={}, callback=None):
+        from concurrent.futures import Future
+        r = Future()
+        r._run(f, args, kwds)
+        r.get = r.result
+        if callback: callback(r._r)
+        return r
+    def close(self): pass
+    def join(self): pass
+    def terminate(self): pass
+    def __enter__(self): return self
+    def __exit__(self, *a): pass
+#: asyncio
+import threading as _t, time as _time
+class Task:
+    def __init__(self, c):
+        self._d = False; self._e = None; self._r = None
+        def run():
+            try: self._r = _await(c)
+            except Exception as e: self._e = e
+            self._d = True
+        _t.Thread(target=run, daemon=True).start()
+    def done(self): return self._d
+    def cancel(self): return True
+    def result(self): return self.__await__()
+    def __await__(self):
+        _t._wait(lambda: self._d, None)
+        if self._e: raise self._e
+        return self._r
+def create_task(c, **k): return c if isinstance(c, Task) else Task(c)
+ensure_future = create_task
+def run(c, **k): return _await(c)
+async def sleep(t, result=None):
+    _time.sleep(t)
+    return result
+async def gather(*cs, return_exceptions=False):
+    ts = [create_task(c) for c in cs]
+    out = []
+    for t in ts:
+        try: out.append(await t)
+        except Exception as e:
+            if not return_exceptions: raise
+            out.append(e)
+    return out
+async def wait_for(c, timeout):
+    t = create_task(c)
+    if not _t._wait(lambda: t._d, timeout): raise TimeoutError()
+    return await t
+async def wait(cs, **k):
+    ts = [create_task(c) for c in cs]
+    for t in ts:
+        try: await t
+        except Exception: pass
+    return set(ts), set()
+async def to_thread(f, *a, **k): return f(*a, **k)
+class _Loop:
+    def run_until_complete(self, c): return _await(c)
+    def create_task(self, c): return Task(c)
+    def run_forever(self): _t._wait(lambda: False, None)
+    def close(self): pass
+    def stop(self): pass
+    def time(self): return _time.monotonic()
+    async def run_in_executor(self, e, f, *a): return f(*a)
+_loop = _Loop()
+def get_event_loop(): return _loop
+get_running_loop = new_event_loop = get_event_loop
+def set_event_loop(l): pass
+def iscoroutinefunction(f): return False
+TimeoutError = TimeoutError
+class CancelledError(BaseException): pass
+class Queue(__import__("queue").Queue):
+    async def put(self, x): super().put(x)
+    async def get(self): return super().get()
+    async def join(self): super().join()
+class Semaphore(_t.Semaphore):
+    async def __aenter__(self): self.acquire()
+    async def __aexit__(self, *a): self.release()
+class Lock(_t.Lock):
+    async def __aenter__(self): self.acquire()
+    async def __aexit__(self, *a): self.release()
+Event = _t.Event
+#: enum
+class auto: pass
+class EnumMeta(type): pass
+EnumType = EnumMeta
+def unique(c): return c
+#: datetime
+import time as _time
+MINYEAR, MAXYEAR = 1, 9999
+def _ord(y, m, d):
+    y -= m <= 2
+    e = y // 400
+    n = y - e * 400
+    return e * 146097 + n * 365 + n // 4 - n // 100 + (153 * (m + (-3 if m > 2 else 9)) + 2) // 5 + d - 1 - 305
+def _ymd(n):
+    n += 305
+    e = n // 146097
+    n -= e * 146097
+    y = (n - n // 1460 + n // 36524 - n // 146096) // 365
+    d = n - (365 * y + y // 4 - y // 100)
+    m = (5 * d + 2) // 153
+    d -= (153 * m + 2) // 5 - 1
+    m += 3 if m < 10 else -9
+    return y + e * 400 + (m <= 2), m, d
+def _days(y, m): return _ord(y + m // 12, m % 12 + 1, 1) - _ord(y, m, 1)
+class timedelta:
+    def __init__(self, days=0, seconds=0, microseconds=0, milliseconds=0, minutes=0, hours=0, weeks=0):
+        us = round((((weeks * 7 + days) * 24 + hours) * 60 + minutes) * 60000000 + (seconds * 1000 + milliseconds) * 1000 + microseconds)
+        self._us = us
+        self.days, r = divmod(us, 86400000000)
+        self.seconds, self.microseconds = divmod(r, 1000000)
+    def total_seconds(self): return self._us / 1000000
+    def __add__(self, o): return timedelta(microseconds=self._us + o._us) if isinstance(o, timedelta) else NotImplemented
+    def __sub__(self, o): return timedelta(microseconds=self._us - o._us) if isinstance(o, timedelta) else NotImplemented
+    def __neg__(self): return timedelta(microseconds=-self._us)
+    def __abs__(self): return timedelta(microseconds=abs(self._us))
+    def __mul__(self, o): return timedelta(microseconds=round(self._us * o))
+    __rmul__ = __mul__
+    def __truediv__(self, o): return self._us / o._us if isinstance(o, timedelta) else timedelta(microseconds=round(self._us / o))
+    def __floordiv__(self, o): return self._us // o._us if isinstance(o, timedelta) else timedelta(microseconds=self._us // o)
+    def __mod__(self, o): return timedelta(microseconds=self._us % o._us)
+    def __eq__(self, o): return isinstance(o, timedelta) and self._us == o._us
+    def __lt__(self, o): return self._us < o._us
+    def __le__(self, o): return self._us <= o._us
+    def __gt__(self, o): return self._us > o._us
+    def __ge__(self, o): return self._us >= o._us
+    def __bool__(self): return self._us != 0
+    def __hash__(self): return hash(self._us)
+    def __str__(self):
+        s = "%d:%02d:%02d" % (self.seconds // 3600, self.seconds // 60 % 60, self.seconds % 60)
+        if self.days: s = "%d day%s, " % (self.days, "" if abs(self.days) == 1 else "s") + s
+        return s + (".%06d" % self.microseconds if self.microseconds else "")
+    def __repr__(self): return "datetime.timedelta(" + (", ".join(n + "=" + str(v) for n, v in (("days", self.days), ("seconds", self.seconds), ("microseconds", self.microseconds)) if v) or "0") + ")"
+class tzinfo: pass
+class timezone(tzinfo):
+    def __init__(self, offset, name=None): self._o = offset; self._n = name
+    def utcoffset(self, d): return self._o
+    def tzname(self, d):
+        if self._n: return self._n
+        return "UTC" + (_offset(self._o) if self._o else "")
+    def __str__(self): return self.tzname(None)
+    def __eq__(self, o): return isinstance(o, timezone) and self._o == o._o
+    def __repr__(self): return "datetime.timezone.utc" if self is timezone.utc else "datetime.timezone(%r)" % self._o
+def _offset(o):
+    m = o._us // 60000000
+    return "%s%02d:%02d" % ("-" if m < 0 else "+", abs(m) // 60, abs(m) % 60)
+timezone.utc = timezone(timedelta(0))
+UTC = timezone.utc
+class date:
+    def __init__(self, year, month, day):
+        if not 1 <= month <= 12: raise ValueError("month must be in 1..12")
+        if not 1 <= day <= _days(year, month): raise ValueError("day is out of range for month")
+        self.year = year; self.month = month; self.day = day
+    @classmethod
+    def today(cls): return cls.fromtimestamp(_time.time())
+    @classmethod
+    def fromtimestamp(cls, t): return cls(*_time.gmtime(t)[:3])
+    @classmethod
+    def fromordinal(cls, n): return cls(*_ymd(n))
+    @classmethod
+    def fromisoformat(cls, s): return cls(*[int(x) for x in s.split("-")])
+    def toordinal(self): return _ord(self.year, self.month, self.day)
+    def weekday(self): return (self.toordinal() + 6) % 7
+    def isoweekday(self): return self.toordinal() % 7 or 7
+    def isocalendar(self):
+        n = self.toordinal() - self.weekday() + 3
+        y = _ymd(n)[0]
+        return y, (n - _ord(y, 1, 1)) // 7 + 1, self.isoweekday()
+    def isoformat(self): return "%04d-%02d-%02d" % (self.year, self.month, self.day)
+    def _tuple(self): return (self.year, self.month, self.day, getattr(self, "hour", 0), getattr(self, "minute", 0), getattr(self, "second", 0), self.weekday(), self.toordinal() - _ord(self.year, 1, 1) + 1, -1)
+    def timetuple(self): return _time.struct_time(self._tuple())
+    def strftime(self, f):
+        f = f.replace("%f", "%06d" % getattr(self, "microsecond", 0))
+        z = getattr(self, "tzinfo", None)
+        f = f.replace("%z", _offset(z.utcoffset(self)).replace(":", "") if z else "").replace("%Z", z.tzname(self) if z else "")
+        return _time.strftime(f, self._tuple())
+    __format__ = lambda self, f: self.strftime(f) if f else str(self)
+    def ctime(self): return self.strftime("%a %b %e %H:%M:%S %Y")
+    def replace(self, year=None, month=None, day=None): return date(year or self.year, month or self.month, day or self.day)
+    def __str__(self): return self.isoformat()
+    def __repr__(self): return "datetime.date(%d, %d, %d)" % (self.year, self.month, self.day)
+    def _key(self): return (self.year, self.month, self.day)
+    def __eq__(self, o): return isinstance(o, date) and self._key() == o._key()
+    def __lt__(self, o): return self._key() < o._key()
+    def __le__(self, o): return self._key() <= o._key()
+    def __gt__(self, o): return self._key() > o._key()
+    def __ge__(self, o): return self._key() >= o._key()
+    def __hash__(self): return hash(self._key())
+    def __add__(self, o): return date(*_ymd(self.toordinal() + o.days))
+    __radd__ = __add__
+    def __sub__(self, o):
+        if isinstance(o, timedelta): return date(*_ymd(self.toordinal() - o.days))
+        return timedelta(self.toordinal() - o.toordinal())
+class time:
+    def __init__(self, hour=0, minute=0, second=0, microsecond=0, tzinfo=None): self.hour = hour; self.minute = minute; self.second = second; self.microsecond = microsecond; self.tzinfo = tzinfo
+    def isoformat(self): return "%02d:%02d:%02d" % (self.hour, self.minute, self.second) + (".%06d" % self.microsecond if self.microsecond else "")
+    def strftime(self, f): return _time.strftime(f, (1900, 1, 1, self.hour, self.minute, self.second, 0, 1, -1))
+    def __str__(self): return self.isoformat()
+    def __repr__(self): return "datetime.time(%d, %d%s)" % (self.hour, self.minute, ", %d" % self.second + (", %d" % self.microsecond if self.microsecond else "") if self.second or self.microsecond else "")
+    def _key(self): return (self.hour, self.minute, self.second, self.microsecond)
+    def __eq__(self, o): return isinstance(o, time) and self._key() == o._key()
+    def __lt__(self, o): return self._key() < o._key()
+class datetime(date):
+    def __init__(self, year, month, day, hour=0, minute=0, second=0, microsecond=0, tzinfo=None, *, fold=0):
+        date.__init__(self, year, month, day)
+        if not 0 <= hour <= 23: raise ValueError("hour must be in 0..23")
+        if not 0 <= minute <= 59: raise ValueError("minute must be in 0..59")
+        if not 0 <= second <= 59: raise ValueError("second must be in 0..59")
+        self.hour = hour; self.minute = minute; self.second = second; self.microsecond = microsecond; self.tzinfo = tzinfo
+    @classmethod
+    def now(cls, tz=None): return cls.fromtimestamp(_time.time(), tz)
+    @classmethod
+    def utcnow(cls): return cls.now()
+    @classmethod
+    def today(cls): return cls.now()
+    @classmethod
+    def fromtimestamp(cls, t, tz=None):
+        us = round(t * 1000000)
+        d = cls._from(719163 * 86400000000 + us + (tz.utcoffset(None)._us if tz else 0))
+        d.tzinfo = tz
+        return d
+    utcfromtimestamp = fromtimestamp
+    @classmethod
+    def _from(cls, us):
+        n, r = divmod(us, 86400000000)
+        s, us = divmod(r, 1000000)
+        y, m, d = _ymd(n)
+        return cls(y, m, d, s // 3600, s // 60 % 60, s % 60, us)
+    @classmethod
+    def combine(cls, d, t): return cls(d.year, d.month, d.day, t.hour, t.minute, t.second, t.microsecond)
+    @classmethod
+    def strptime(cls, s, f):
+        t = _time._strptime(s, f)
+        return cls(*t[:7])
+    @classmethod
+    def fromisoformat(cls, s):
+        z = None
+        if s.endswith("Z"): s, z = s[:-1], timezone.utc
+        p = s.replace("T", " ").split(" ")
+        t = [0, 0, 0, 0]
+        if len(p) > 1:
+            h = p[1]
+            for sign in "+-":
+                if sign in h:
+                    h, o = h.split(sign)
+                    o = o.split(":")
+                    z = timezone(timedelta(hours=int(sign + o[0]), minutes=int(sign + o[1])))
+            h = h.split(".")
+            t = [int(x) for x in h[0].split(":")] + [0, 0]
+            t = t[:3] + [int((h[1] + "00000")[:6]) if len(h) > 1 else 0]
+        return cls(*[int(x) for x in p[0].split("-")], *t, tzinfo=z)
+    def _all(self): return ((self.toordinal() * 24 + self.hour) * 60 + self.minute) * 60000000 + self.second * 1000000 + self.microsecond - (self.tzinfo.utcoffset(self)._us if self.tzinfo else 0)
+    def _key(self): return (self._all(),)
+    def timestamp(self): return (self._all() - 719163 * 86400000000) / 1000000
+    def date(self): return date(self.year, self.month, self.day)
+    def time(self): return time(self.hour, self.minute, self.second, self.microsecond)
+    def utcoffset(self): return self.tzinfo.utcoffset(self) if self.tzinfo else None
+    def tzname(self): return self.tzinfo.tzname(self) if self.tzinfo else None
+    def astimezone(self, tz=None):
+        tz = tz or timezone.utc
+        d = datetime._from(self._all() + tz.utcoffset(None)._us)
+        d.tzinfo = tz
+        return d
+    def isoformat(self, sep="T", timespec="auto"):
+        s = date.isoformat(self) + sep + "%02d:%02d:%02d" % (self.hour, self.minute, self.second)
+        if timespec == "milliseconds": s += ".%03d" % (self.microsecond // 1000)
+        elif self.microsecond and timespec == "auto" or timespec == "microseconds": s += ".%06d" % self.microsecond
+        return s + (_offset(self.tzinfo.utcoffset(self)) if self.tzinfo else "")
+    def replace(self, **k):
+        v = {n: getattr(self, n) for n in ("year", "month", "day", "hour", "minute", "second", "microsecond", "tzinfo")}
+        v.update(k)
+        return datetime(**v)
+    def __str__(self): return self.isoformat(" ")
+    def __repr__(self):
+        v = [self.year, self.month, self.day, self.hour, self.minute, self.second, self.microsecond]
+        while len(v) > 5 and v[-1] == 0: v.pop()
+        return "datetime.datetime(" + ", ".join(str(x) for x in v) + (", tzinfo=%r" % self.tzinfo if self.tzinfo else "") + ")"
+    def __add__(self, o):
+        d = datetime._from(((self.toordinal() * 24 + self.hour) * 60 + self.minute) * 60000000 + self.second * 1000000 + self.microsecond + o._us)
+        d.tzinfo = self.tzinfo
+        return d
+    __radd__ = __add__
+    def __sub__(self, o): return self + -o if isinstance(o, timedelta) else timedelta(microseconds=self._all() - o._all())
+date.min, date.max = date(1, 1, 1), date(9999, 12, 31)
+datetime.min, datetime.max = datetime(1, 1, 1), datetime(9999, 12, 31, 23, 59, 59, 999999)
+#: calendar
+import datetime as _d
+day_name = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+day_abbr = [d[:3] for d in day_name]
+month_name = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+month_abbr = [m[:3] for m in month_name]
+def isleap(y): return y % 4 == 0 and (y % 100 != 0 or y % 400 == 0)
+def monthrange(y, m): return _d.date(y, m, 1).weekday(), _d._days(y, m)
+def weekday(y, m, d): return _d.date(y, m, d).weekday()
+def timegm(t):
+    y, m, d, h, mi, s = tuple(t)[:6]
+    return ((_d._ord(y, m, d) - 719163) * 24 + h) * 3600 + mi * 60 + s
+def month(y, m, w=0, l=0):
+    first, n = monthrange(y, m)
+    out = [(month_name[m] + " " + str(y)).center(20).rstrip(), "Mo Tu We Th Fr Sa Su"]
+    row = ["  "] * first
+    for d in range(1, n + 1):
+        row.append("%2d" % d)
+        if len(row) == 7: out.append(" ".join(row)); row = []
+    if row: out.append(" ".join(row))
+    return "\n".join(out) + "\n"
+#: urllib.parse
+class _Url(tuple):
+    def __new__(cls, v):
+        o = tuple.__new__(cls, v)
+        for n, x in zip(cls._fields, v): object.__setattr__(o, n, x)
+        return o
+    def __init__(self, v): pass
+    def __repr__(self): return self.__class__.__name__ + "(" + ", ".join("%s=%r" % p for p in zip(self._fields, tuple(self))) + ")"
+    def geturl(self): return urlunparse(self)
+    def _replace(self, **k): return self.__class__([k.get(n, getattr(self, n)) for n in self._fields])
+    @property
+    def _host(self): return self.netloc.rpartition("@")[2]
+    @property
+    def hostname(self):
+        h = self._host
+        if h.startswith("["): return h[1:].partition("]")[0].lower()
+        return h.partition(":")[0].lower() or None
+    @property
+    def port(self):
+        p = self._host.rpartition("]")[2].partition(":")[2]
+        return int(p) if p else None
+    @property
+    def username(self): return self.netloc.rpartition("@")[0].partition(":")[0] or None
+    @property
+    def password(self): return self.netloc.rpartition("@")[0].partition(":")[2] or None
+class SplitResult(_Url): _fields = ("scheme", "netloc", "path", "query", "fragment")
+class ParseResult(_Url): _fields = ("scheme", "netloc", "path", "params", "query", "fragment")
+def urlsplit(url, scheme="", allow_fragments=True):
+    netloc = query = fragment = ""
+    i = url.find(":")
+    if i > 0 and url[0].isalpha() and all(c.isalnum() or c in "+-." for c in url[:i]): scheme, url = url[:i].lower(), url[i + 1:]
+    if url[:2] == "//":
+        end = min([i for i in (url.find(c, 2) for c in "/?#") if i >= 0] or [len(url)])
+        netloc, url = url[2:end], url[end:]
+    if "#" in url: url, _, fragment = url.partition("#")
+    if "?" in url: url, _, query = url.partition("?")
+    return SplitResult((scheme, netloc, url, query, fragment))
+def urlparse(url, scheme="", allow_fragments=True):
+    s = urlsplit(url, scheme)
+    path, params = s.path, ""
+    if ";" in path.rpartition("/")[2]: path, _, params = path.rpartition(";")
+    return ParseResult((s.scheme, s.netloc, path, params, s.query, s.fragment))
+def urlunsplit(p):
+    s, n, path, q, f = p
+    if n or path[:2] == "//":
+        if path and path[0] != "/": path = "/" + path
+        path = "//" + n + path
+    return (s + ":" if s else "") + path + ("?" + q if q else "") + ("#" + f if f else "")
+def urlunparse(p):
+    p = tuple(p)
+    if len(p) == 5: return urlunsplit(p)
+    s, n, path, params, q, f = p
+    return urlunsplit((s, n, path + (";" + params if params else ""), q, f))
+def urljoin(base, url, allow_fragments=True):
+    if not base: return url
+    b, u = urlsplit(base), urlsplit(url)
+    if u.scheme and u.scheme != b.scheme: return url
+    if u.netloc: return urlunsplit((b.scheme, u.netloc, u.path, u.query, u.fragment))
+    if not u.path: return urlunsplit((b.scheme, b.netloc, b.path, u.query or b.query, u.fragment))
+    path = u.path if u.path[0] == "/" else b.path.rpartition("/")[0] + "/" + u.path
+    out = []
+    parts = path.split("/")
+    for p in parts:
+        if p == "..":
+            if len(out) > 1: out.pop()
+        elif p != ".": out.append(p)
+    if parts[-1] in (".", ".."): out.append("")
+    return urlunsplit((b.scheme, b.netloc, "/".join(out), u.query, u.fragment))
+def quote(s, safe="/", encoding=None, errors=None):
+    if isinstance(s, str): s = s.encode()
+    ok = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-~" + safe
+    return "".join(chr(c) if chr(c) in ok else "%%%02X" % c for c in s)
+def quote_plus(s, safe=""): return quote(s, safe + " ").replace(" ", "+")
+def unquote_to_bytes(s):
+    if isinstance(s, str): s = s.encode()
+    p = s.split(b"%")
+    out = [p[0]]
+    for x in p[1:]:
+        try: out.append(bytes.fromhex(x[:2].decode()) + x[2:] if len(x) > 1 else b"%" + x)
+        except ValueError: out.append(b"%" + x)
+    return b"".join(out)
+def unquote(s, encoding="utf-8", errors="replace"): return unquote_to_bytes(s).decode(encoding, errors) if "%" in s else s
+def unquote_plus(s): return unquote(s.replace("+", " "))
+def urlencode(q, doseq=False, safe=""):
+    if hasattr(q, "items"): q = q.items()
+    out = []
+    for k, v in q:
+        if doseq and isinstance(v, (list, tuple)): out += [quote_plus(str(k), safe) + "=" + quote_plus(str(x), safe) for x in v]
+        else: out.append(quote_plus(str(k), safe) + "=" + quote_plus(v if isinstance(v, bytes) else str(v), safe))
+    return "&".join(out)
+def parse_qsl(q, keep_blank_values=False, *a, **k):
+    out = []
+    for p in q.split("&"):
+        n, e, v = p.partition("=")
+        if v or keep_blank_values and p: out.append((unquote_plus(n), unquote_plus(v)))
+    return out
+def parse_qs(q, keep_blank_values=False, *a, **k):
+    d = {}
+    for n, v in parse_qsl(q, keep_blank_values): d.setdefault(n, []).append(v)
+    return d
+#: hmac
+import hashlib as _h
+class HMAC:
+    def __init__(self, key, msg=None, digestmod=None):
+        if digestmod is None: raise TypeError("Missing required argument 'digestmod'.")
+        self._new = (lambda d=b"": _h.new(digestmod, d)) if isinstance(digestmod, str) else digestmod
+        h = self._new()
+        n = getattr(h, "block_size", 64)
+        self.name = "hmac-" + h.name; self.digest_size = h.digest_size
+        if len(key) > n: key = self._new(key).digest()
+        key = bytes(key) + b"\0" * (n - len(key))
+        self._o = bytes(c ^ 0x5c for c in key)
+        self._d = bytes(c ^ 0x36 for c in key)
+        if msg: self.update(msg)
+    def update(self, m): self._d += m
+    def digest(self): return self._new(self._o + self._new(self._d).digest()).digest()
+    def hexdigest(self): return self.digest().hex()
+def new(key, msg=None, digestmod=None): return HMAC(key, msg, digestmod)
+def digest(key, msg, digest): return HMAC(key, msg, digest).digest()
+def compare_digest(a, b): return a == b
+#: uuid
+import os as _os, hashlib as _h, time as _time
+class UUID:
+    def __init__(self, hex=None, bytes=None, int=None, version=None):
+        if hex is not None:
+            hex = hex.replace("urn:", "").replace("uuid:", "").strip("{}").replace("-", "")
+            if len(hex) != 32: raise ValueError("badly formed hexadecimal UUID string")
+            int = __builtins_int(hex, 16)
+        if bytes is not None: int = __builtins_int.from_bytes(bytes, "big")
+        if version is not None: int = int & ~(0xc000 << 48) | 0x8000 << 48; int = int & ~(0xf000 << 64) | version << 76
+        self.int = int
+    @property
+    def hex(self): return "%032x" % self.int
+    @property
+    def bytes(self): return self.int.to_bytes(16, "big")
+    @property
+    def version(self): return self.int >> 76 & 15
+    @property
+    def urn(self): return "urn:uuid:" + str(self)
+    def __str__(self): h = self.hex; return "-".join((h[:8], h[8:12], h[12:16], h[16:20], h[20:]))
+    def __repr__(self): return "UUID(%r)" % str(self)
+    def __eq__(self, o): return isinstance(o, UUID) and self.int == o.int
+    def __hash__(self): return hash(self.int)
+__builtins_int = int
+def uuid4(): return UUID(bytes=_os.urandom(16), version=4)
+def getnode(): return int(open("/sys/class/net/eth0/address").read().strip().replace(":", ""), 16)
+def uuid1(node=None, clock_seq=None):
+    t = _time.time_ns() // 100 + 0x01b21dd213814000
+    return UUID(int=(t & 0xffffffff) << 96 | (t >> 32 & 0xffff) << 80 | (t >> 48 & 0xfff) << 64 | 0x8000 << 48 | (node or getnode()), version=1)
+def uuid3(ns, name): return UUID(bytes=_h.md5(ns.bytes + name.encode()).digest()[:16], version=3)
+def uuid5(ns, name): return UUID(bytes=_h.sha1(ns.bytes + name.encode()).digest()[:16], version=5)
+NAMESPACE_DNS = UUID("6ba7b810-9dad-11d1-80b4-00c04fd430c8")
+NAMESPACE_URL = UUID("6ba7b811-9dad-11d1-80b4-00c04fd430c8")
+#: logging
+import sys as _sys, time as _time, os as _os
+CRITICAL = FATAL = 50; ERROR = 40; WARNING = WARN = 30; INFO = 20; DEBUG = 10; NOTSET = 0
+_names = {50: "CRITICAL", 40: "ERROR", 30: "WARNING", 20: "INFO", 10: "DEBUG", 0: "NOTSET"}
+def getLevelName(l): return _names.get(l, "Level %s" % l) if isinstance(l, int) else {v: k for k, v in _names.items()}.get(l, "Level %s" % l)
+def _level(l): return getLevelName(l) if isinstance(l, str) else l
+class LogRecord:
+    def __init__(self, name, levelno, msg, args, exc=None):
+        self.name = name; self.levelno = levelno; self.levelname = getLevelName(levelno); self.msg = msg; self.args = args; self.exc_info = exc
+        self.created = _time.time(); self.msecs = int(self.created % 1 * 1000); self.process = _os.getpid(); self.threadName = "MainThread"; self.thread = 140000000000000
+        self.filename = _os.path.basename(_sys.argv[0]) if _sys.argv[0] != "-c" else "<string>"; self.pathname = _sys.argv[0]; self.module = self.filename.split(".")[0]; self.lineno = 1; self.funcName = "<module>"; self.processName = "MainProcess"
+    def getMessage(self):
+        m = str(self.msg)
+        if self.args: m = m % (self.args[0] if len(self.args) == 1 and isinstance(self.args[0], dict) else self.args)
+        return m
+class Formatter:
+    def __init__(self, fmt=None, datefmt=None, style="%", **k): self._f = fmt or ("{message}" if style == "{" else "%(message)s"); self.datefmt = datefmt; self._s = style
+    def formatTime(self, r, f=None): return _time.strftime(f, _time.gmtime(r.created)) if f else _time.strftime("%Y-%m-%d %H:%M:%S", _time.gmtime(r.created)) + ",%03d" % r.msecs
+    def format(self, r):
+        r.message = r.getMessage()
+        r.asctime = self.formatTime(r, self.datefmt)
+        s = self._f.format(**r.__dict__) if self._s == "{" else self._f % r.__dict__
+        if r.exc_info:
+            import traceback
+            s += "\n" + traceback.format_exc().rstrip("\n")
+        return s
+class Handler:
+    def __init__(self, level=0): self.level = level; self.formatter = Formatter()
+    def setLevel(self, l): self.level = _level(l)
+    def setFormatter(self, f): self.formatter = f
+    def addFilter(self, f): pass
+    def format(self, r): return self.formatter.format(r)
+    def handle(self, r):
+        if r.levelno >= self.level: self.emit(r)
+    def emit(self, r): pass
+    def close(self): pass
+    def flush(self): pass
+class NullHandler(Handler): pass
+class StreamHandler(Handler):
+    def __init__(self, stream=None): super().__init__(); self.stream = stream or _sys.stderr
+    def emit(self, r): self.stream.write(self.format(r) + "\n")
+class FileHandler(StreamHandler):
+    def __init__(self, name, mode="a", **k): super().__init__(open(name, mode)); self.baseFilename = name
+    def emit(self, r): super().emit(r); self.stream.flush()
+class Logger:
+    def __init__(self, name, parent=None): self.name = name; self.parent = parent; self.level = 0; self.handlers = []; self.propagate = True; self.disabled = False
+    def setLevel(self, l): self.level = _level(l)
+    def getEffectiveLevel(self): return self.level or (self.parent.getEffectiveLevel() if self.parent else 30)
+    def isEnabledFor(self, l): return l >= self.getEffectiveLevel()
+    def addHandler(self, h): self.handlers.append(h)
+    def removeHandler(self, h): self.handlers.remove(h)
+    def hasHandlers(self): return bool(self.handlers)
+    def log(self, l, m, *a, exc_info=None, **k):
+        if self.disabled or not self.isEnabledFor(l): return
+        r = LogRecord(self.name, l, m, a, exc_info)
+        o, n = self, 0
+        while o:
+            for h in o.handlers:
+                h.handle(r)
+                n += 1
+            o = o.parent if o.propagate else None
+        if not n and l >= 30: _sys.stderr.write(r.getMessage() + "\n")
+    def debug(self, m, *a, **k): self.log(10, m, *a, **k)
+    def info(self, m, *a, **k): self.log(20, m, *a, **k)
+    def warning(self, m, *a, **k): self.log(30, m, *a, **k)
+    warn = warning
+    def error(self, m, *a, **k): self.log(40, m, *a, **k)
+    def critical(self, m, *a, **k): self.log(50, m, *a, **k)
+    fatal = critical
+    def exception(self, m, *a, **k): self.log(40, m, *a, exc_info=True, **k)
+root = Logger("root")
+root.level = 30
+_all = {}
+def getLogger(name=None):
+    if not name or name == "root": return root
+    if name not in _all: _all[name] = Logger(name, getLogger(name.rpartition(".")[0]) if "." in name else root)
+    return _all[name]
+def basicConfig(*, filename=None, filemode="a", format="%(levelname)s:%(name)s:%(message)s", datefmt=None, style="%", level=None, stream=None, handlers=None, force=False, **k):
+    if force: root.handlers = []
+    if root.handlers: return
+    for h in handlers or [FileHandler(filename, filemode) if filename else StreamHandler(stream)]:
+        if h.formatter._f == "%(message)s": h.setFormatter(Formatter(format, datefmt, style))
+        root.addHandler(h)
+    if level is not None: root.setLevel(level)
+def _root(n):
+    def f(m, *a, **k):
+        if not root.handlers: basicConfig()
+        getattr(root, n)(m, *a, **k)
+    return f
+debug = _root("debug"); info = _root("info"); warning = warn = _root("warning"); error = _root("error"); critical = _root("critical"); exception = _root("exception")
+def disable(l=50): root.disabled = True
+def shutdown(): pass
+def captureWarnings(c): pass
+#: io
+class StringIO:
+    _e = ""
+    def __init__(self, v="", newline="\n"): self._v = v or self._e; self._p = 0; self.closed = False
+    def write(self, s):
+        if len(self._v) < self._p: self._v += self._pad(self._p - len(self._v))
+        self._v = self._v[:self._p] + s + self._v[self._p + len(s):]
+        self._p += len(s)
+        return len(s)
+    def _pad(self, n): return "\0" * n
+    def writelines(self, l):
+        for s in l: self.write(s)
+    def read(self, n=-1):
+        s = self._v[self._p:] if n is None or n < 0 else self._v[self._p:self._p + n]
+        self._p += len(s)
+        return s
+    def readline(self, n=-1):
+        i = self._v.find(self._nl, self._p)
+        s = self._v[self._p:] if i < 0 else self._v[self._p:i + 1]
+        self._p += len(s)
+        return s
+    _nl = "\n"
+    def readlines(self): return list(self)
+    def __iter__(self):
+        while True:
+            s = self.readline()
+            if not s: return
+            yield s
+    def getvalue(self): return self._v
+    def seek(self, p, w=0): self._p = p if w == 0 else self._p + p if w == 1 else len(self._v) + p; return self._p
+    def tell(self): return self._p
+    def truncate(self, n=None): self._v = self._v[:self._p if n is None else n]; return len(self._v)
+    def close(self): self.closed = True
+    def flush(self): pass
+    def isatty(self): return False
+    def readable(self): return True
+    writable = seekable = readable
+    def __enter__(self): return self
+    def __exit__(self, *a): self.close()
+class BytesIO(StringIO):
+    _e = b""
+    _nl = b"\n"
+    def _pad(self, n): return b"\0" * n
+    def getbuffer(self): return self._v
+def TextIOWrapper(b, *a, **k): return b
+def BufferedReader(b, *a, **k): return b
+BufferedWriter = BufferedReader
+SEEK_SET, SEEK_CUR, SEEK_END = 0, 1, 2
+DEFAULT_BUFFER_SIZE = 8192
+class IOBase: pass
+UnsupportedOperation = OSError
+open = open
+#: select
+import threading as _t
+POLLIN, POLLOUT, POLLERR, POLLHUP, EPOLLIN, EPOLLOUT = 1, 4, 8, 16, 1, 4
+def select(r, w, x, timeout=None):
+    out = []
+    def ready():
+        out[:] = [f for f in r if getattr(f, "_ready", lambda: True)()]
+        return bool(out or w)
+    _t._wait(ready, timeout)
+    return out, list(w), []
+class poll:
+    def __init__(self): self._f = []
+    def register(self, f, m=5): self._f.append((f, m))
+    def unregister(self, f): self._f = [p for p in self._f if p[0] is not f]
+    def poll(self, timeout=None):
+        r, _, _ = select([f for f, m in self._f if m & 1], [], [], None if timeout is None else timeout / 1000)
+        return [(f if isinstance(f, int) else f.fileno(), 1) for f in r]
+#: tty
+import termios as _t
+def setraw(fd, when=2): pass
+def setcbreak(fd, when=2): pass
+#: getopt
+class GetoptError(Exception):
+    def __init__(self, msg, opt=""): self.msg = msg; self.opt = opt; Exception.__init__(self, msg, opt)
+    def __str__(self): return self.msg
+error = GetoptError
+def getopt(args, short, long=[]):
+    if isinstance(long, str): long = [long]
+    opts = []
+    while args and args[0].startswith("-") and args[0] != "-":
+        a, args = args[0], args[1:]
+        if a == "--": break
+        if a.startswith("--"):
+            n, e, v = a[2:].partition("=")
+            m = [l for l in long if l.rstrip("=") == n] or [l for l in long if l.startswith(n)]
+            if not m: raise GetoptError("option --%s not recognized" % n, n)
+            if len(m) > 1: raise GetoptError("option --%s not a unique prefix" % n, n)
+            n = m[0].rstrip("=")
+            if m[0].endswith("="):
+                if not e:
+                    if not args: raise GetoptError("option --%s requires argument" % n, n)
+                    v, args = args[0], args[1:]
+            elif e: raise GetoptError("option --%s must not have an argument" % n, n)
+            opts.append(("--" + n, v))
+            continue
+        a = a[1:]
+        while a:
+            c, a = a[0], a[1:]
+            i = short.find(c)
+            if i < 0 or c == ":": raise GetoptError("option -%s not recognized" % c, c)
+            if short[i + 1:i + 2] == ":":
+                if not a:
+                    if not args: raise GetoptError("option -%s requires argument" % c, c)
+                    a, args = args[0], args[1:]
+                opts.append(("-" + c, a))
+                break
+            opts.append(("-" + c, ""))
+    return opts, args
+def gnu_getopt(args, short, long=[]):
+    opts, rest = [], []
+    while args:
+        o, args = getopt(args, short, long)
+        opts += o
+        rest += args[:1]
+        args = args[1:]
+    return opts, rest
+#: http
+class HTTPStatus: OK = 200; NOT_FOUND = 404
+#: http.client
+import socket as _s
+class HTTPException(Exception): pass
+class RemoteDisconnected(ConnectionResetError): pass
+responses = {200: "OK", 301: "Moved Permanently", 302: "Found", 304: "Not Modified", 400: "Bad Request", 401: "Unauthorized", 403: "Forbidden", 404: "Not Found", 500: "Internal Server Error", 502: "Bad Gateway", 503: "Service Unavailable"}
+class HTTPConnection:
+    _scheme = "http"
+    default_port = 80
+    def __init__(self, host, port=None, timeout=None, **k):
+        if port is None and ":" in host: host, _, port = host.partition(":")
+        self.host = host; self.port = int(port or self.default_port); self.timeout = timeout; self._r = None
+    def connect(self): _s.create_connection((self.host, self.port), self.timeout or 10).close()
+    def request(self, method, url, body=None, headers={}): self._r = _http(self._scheme + "://" + self.host + (":%d" % self.port if self.port != self.default_port else "") + url)
+    def getresponse(self): return self._r
+    def close(self): pass
+    def set_debuglevel(self, n): pass
+class HTTPSConnection(HTTPConnection):
+    _scheme = "https"
+    default_port = 443
+#: socketserver
+import socket as _s, threading as _t, select as _sel, sys as _sys, io as _io
+class BaseRequestHandler:
+    def __init__(self, request, client_address, server):
+        self.request = request; self.client_address = client_address; self.server = server
+        self.setup()
+        try: self.handle()
+        finally: self.finish()
+    def setup(self): pass
+    def handle(self): pass
+    def finish(self): pass
+class _SocketWriter:
+    def __init__(self, sock): self._sock = sock
+    def writable(self): return True
+    def write(self, b):
+        self._sock.sendall(b)
+        return len(b)
+    def flush(self): pass
+    def close(self): pass
+    def fileno(self): return self._sock.fileno()
+class StreamRequestHandler(BaseRequestHandler):
+    rbufsize = -1
+    wbufsize = 0
+    timeout = None
+    disable_nagle_algorithm = False
+    def setup(self):
+        self.connection = self.request
+        if self.timeout is not None: self.connection.settimeout(self.timeout)
+        self.rfile = self.connection.makefile("rb", self.rbufsize)
+        self.wfile = _SocketWriter(self.connection)
+    def finish(self):
+        self.wfile.close(); self.rfile.close()
+class DatagramRequestHandler(BaseRequestHandler):
+    def setup(self):
+        self.packet, self.socket = self.request
+        self.rfile = _io.BytesIO(self.packet); self.wfile = _io.BytesIO()
+    def finish(self): self.socket.sendto(self.wfile.getvalue(), self.client_address)
+class BaseServer:
+    timeout = None
+    def __init__(self, server_address, RequestHandlerClass):
+        self.server_address = server_address; self.RequestHandlerClass = RequestHandlerClass
+        self._off = False
+    def server_activate(self): pass
+    def serve_forever(self, poll_interval=0.5):
+        self._off = False
+        while not self._off:
+            if _sel.select([self.socket], [], [], poll_interval)[0] and not self._off: self._handle_request_noblock()
+            self.service_actions()
+    def shutdown(self): self._off = True
+    def service_actions(self): pass
+    def handle_request(self):
+        if _sel.select([self.socket], [], [], self.timeout)[0]: self._handle_request_noblock()
+        else: self.handle_timeout()
+    def _handle_request_noblock(self):
+        try: request, client_address = self.get_request()
+        except OSError: return
+        if self.verify_request(request, client_address):
+            try: self.process_request(request, client_address)
+            except Exception:
+                self.handle_error(request, client_address); self.shutdown_request(request)
+            except:
+                self.shutdown_request(request); raise
+        else: self.shutdown_request(request)
+    def handle_timeout(self): pass
+    def verify_request(self, request, client_address): return True
+    def process_request(self, request, client_address):
+        self.finish_request(request, client_address); self.shutdown_request(request)
+    def server_close(self): pass
+    def finish_request(self, request, client_address): self.RequestHandlerClass(request, client_address, self)
+    def shutdown_request(self, request): self.close_request(request)
+    def close_request(self, request): pass
+    def handle_error(self, request, client_address):
+        import traceback
+        print("-" * 40, file=_sys.stderr)
+        print("Exception occurred during processing of request from", client_address, file=_sys.stderr)
+        traceback.print_exc()
+        print("-" * 40, file=_sys.stderr)
+    def __enter__(self): return self
+    def __exit__(self, *args): self.server_close()
+class TCPServer(BaseServer):
+    address_family = _s.AF_INET
+    socket_type = _s.SOCK_STREAM
+    request_queue_size = 5
+    allow_reuse_address = False
+    allow_reuse_port = False
+    def __init__(self, server_address, RequestHandlerClass, bind_and_activate=True):
+        BaseServer.__init__(self, server_address, RequestHandlerClass)
+        self.socket = _s.socket(self.address_family, self.socket_type)
+        if bind_and_activate:
+            try:
+                self.server_bind(); self.server_activate()
+            except:
+                self.server_close(); raise
+    def server_bind(self):
+        self.socket.bind(self.server_address); self.server_address = self.socket.getsockname()
+    def server_activate(self): self.socket.listen(self.request_queue_size)
+    def server_close(self): self.socket.close()
+    def fileno(self): return self.socket.fileno()
+    def get_request(self): return self.socket.accept()
+    def shutdown_request(self, request):
+        try: request.shutdown(_s.SHUT_WR)
+        except OSError: pass
+        self.close_request(request)
+    def close_request(self, request): request.close()
+class UDPServer(TCPServer):
+    socket_type = _s.SOCK_DGRAM
+    max_packet_size = 8192
+    def get_request(self):
+        data, client_addr = self.socket.recvfrom(self.max_packet_size)
+        return (data, self.socket), client_addr
+    def server_activate(self): pass
+    def shutdown_request(self, request): pass
+    def close_request(self, request): pass
+class ThreadingMixIn:
+    daemon_threads = False
+    block_on_close = True
+    def process_request_thread(self, request, client_address):
+        try: self.finish_request(request, client_address)
+        except Exception: self.handle_error(request, client_address)
+        finally: self.shutdown_request(request)
+    def process_request(self, request, client_address):
+        t = _t.Thread(target=self.process_request_thread, args=(request, client_address))
+        t.daemon = True
+        t.start()
+class ForkingMixIn(ThreadingMixIn): max_children = 40
+class ThreadingTCPServer(ThreadingMixIn, TCPServer): pass
+class ThreadingUDPServer(ThreadingMixIn, UDPServer): pass
+class ForkingTCPServer(ForkingMixIn, TCPServer): pass
+class ForkingUDPServer(ForkingMixIn, UDPServer): pass
+#: http.server
+import socketserver as _v, sys as _sys, time as _time, os as _os, html as _html, urllib.parse as _up
+__version__ = "0.6"
+_reasons = {
+    100: ("Continue", "Request received, please continue"), 200: ("OK", "Request fulfilled, document follows"), 201: ("Created", "Document created, URL follows"), 202: ("Accepted", "Request accepted, processing continues off-line"),
+    204: ("No Content", "Request fulfilled, nothing follows"), 206: ("Partial Content", "Partial content follows"), 301: ("Moved Permanently", "Object moved permanently -- see URI list"), 302: ("Found", "Object moved temporarily -- see URI list"),
+    303: ("See Other", "Object moved -- see Method and URL list"), 304: ("Not Modified", "Document has not changed since given time"), 307: ("Temporary Redirect", "Object moved temporarily -- see URI list"), 308: ("Permanent Redirect", "Object moved permanently -- see URI list"),
+    400: ("Bad Request", "Bad request syntax or unsupported method"), 401: ("Unauthorized", "No permission -- see authorization schemes"), 403: ("Forbidden", "Request forbidden -- authorization will not help"), 404: ("Not Found", "Nothing matches the given URI"),
+    405: ("Method Not Allowed", "Specified method is invalid for this resource"), 408: ("Request Timeout", "Request timed out; try again later"), 411: ("Length Required", "Client must specify Content-Length"), 413: ("Request Entity Too Large", "Entity is too large"),
+    414: ("Request-URI Too Long", "URI is too long"), 418: ("I'm a Teapot", "Server refuses to brew coffee because it is a teapot."), 429: ("Too Many Requests", "The user has sent too many requests in a given amount of time (\"rate limiting\")"),
+    500: ("Internal Server Error", "Server got itself in trouble"), 501: ("Not Implemented", "Server does not support this operation"), 502: ("Bad Gateway", "Invalid responses from another server/proxy"), 503: ("Service Unavailable", "The server cannot process the request due to a high load"),
+    505: ("HTTP Version Not Supported", "Cannot fulfill request")}
+DEFAULT_ERROR_MESSAGE = """<!DOCTYPE HTML>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <title>Error response</title>
+    </head>
+    <body>
+        <h1>Error response</h1>
+        <p>Error code: %(code)d</p>
+        <p>Message: %(message)s.</p>
+        <p>Error code explanation: %(code)s - %(explain)s.</p>
+    </body>
+</html>
+"""
+DEFAULT_ERROR_CONTENT_TYPE = "text/html;charset=utf-8"
+class _Headers:
+    def __init__(self): self._h = []
+    def get(self, name, default=None):
+        for k, v in self._h:
+            if k.lower() == name.lower(): return v
+        return default
+    def __getitem__(self, name): return self.get(name)
+    def __contains__(self, name): return self.get(name) is not None
+    def __iter__(self): return iter([k for k, v in self._h])
+    def __len__(self): return len(self._h)
+    def keys(self): return [k for k, v in self._h]
+    def values(self): return [v for k, v in self._h]
+    def items(self): return list(self._h)
+    def get_all(self, name, default=None): return [v for k, v in self._h if k.lower() == name.lower()] or default
+    def as_string(self): return "".join("%s: %s\n" % (k, v) for k, v in self._h) + "\n"
+    def __str__(self): return self.as_string()
+class HTTPServer(_v.TCPServer):
+    allow_reuse_address = 1
+    def server_bind(self):
+        _v.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[0], self.server_address[1]
+class ThreadingHTTPServer(_v.ThreadingMixIn, HTTPServer): daemon_threads = True
+class BaseHTTPRequestHandler(_v.StreamRequestHandler):
+    sys_version = "Python/3.12.3"
+    server_version = "BaseHTTP/0.6"
+    error_message_format = DEFAULT_ERROR_MESSAGE
+    error_content_type = DEFAULT_ERROR_CONTENT_TYPE
+    default_request_version = "HTTP/0.9"
+    protocol_version = "HTTP/1.0"
+    responses = _reasons
+    weekdayname = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    monthname = [None, "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    def parse_request(self):
+        self.command = None
+        self.request_version = version = self.default_request_version
+        self.close_connection = True
+        requestline = self.raw_requestline.decode("iso-8859-1").rstrip("\r\n")
+        self.requestline = requestline
+        words = requestline.split()
+        if len(words) == 0: return False
+        if len(words) >= 3:
+            version = words[-1]
+            number = version[5:].split(".")
+            if not version.startswith("HTTP/") or len(number) != 2 or not (number[0].isdigit() and number[1].isdigit()):
+                self.send_error(400, "Bad request version (%r)" % version)
+                return False
+            number = int(number[0]), int(number[1])
+            if number >= (1, 1) and self.protocol_version >= "HTTP/1.1": self.close_connection = False
+            if number >= (2, 0):
+                self.send_error(505, "Invalid HTTP version (%s)" % version[5:])
+                return False
+            self.request_version = version
+        if not 2 <= len(words) <= 3:
+            self.send_error(400, "Bad request syntax (%r)" % requestline)
+            return False
+        command, path = words[:2]
+        if len(words) == 2:
+            self.close_connection = True
+            if command != "GET":
+                self.send_error(400, "Bad HTTP/0.9 request type (%r)" % command)
+                return False
+        self.command, self.path = command, path
+        if self.path.startswith("//"): self.path = "/" + self.path.lstrip("/")
+        self.headers = _Headers()
+        while True:
+            line = self.rfile.readline(65537)
+            if line in (b"\r\n", b"\n", b""): break
+            name, _, value = line.decode("iso-8859-1").partition(":")
+            self.headers._h.append((name, value.strip()))
+        kind = (self.headers.get("Connection") or "").lower()
+        if kind == "close": self.close_connection = True
+        elif kind == "keep-alive" and self.protocol_version >= "HTTP/1.1": self.close_connection = False
+        if (self.headers.get("Expect") or "").lower() == "100-continue" and self.protocol_version >= "HTTP/1.1" and self.request_version >= "HTTP/1.1":
+            self.send_response_only(100); self.end_headers()
+        return True
+    def handle_one_request(self):
+        self.raw_requestline = self.rfile.readline(65537)
+        if len(self.raw_requestline) > 65536:
+            self.requestline = self.request_version = self.command = ""
+            self.send_error(414)
+            return
+        if not self.raw_requestline:
+            self.close_connection = True
+            return
+        if not self.parse_request(): return
+        mname = "do_" + self.command
+        if not hasattr(self, mname):
+            self.send_error(501, "Unsupported method (%r)" % self.command)
+            return
+        getattr(self, mname)()
+        self.wfile.flush()
+    def handle(self):
+        self.close_connection = True
+        self.handle_one_request()
+        while not self.close_connection: self.handle_one_request()
+    def send_error(self, code, message=None, explain=None):
+        code = int(code)
+        short, long = self.responses.get(code, ("???", "???"))
+        if message is None: message = short
+        if explain is None: explain = long
+        self.log_error("code %d, message %s", code, message)
+        self.send_response(code, message)
+        self.send_header("Connection", "close")
+        body = None
+        if code >= 200 and code not in (204, 205, 304):
+            content = self.error_message_format % {"code": code, "message": _html.escape(message, quote=False), "explain": _html.escape(explain, quote=False)}
+            body = content.encode("UTF-8", "replace")
+            self.send_header("Content-Type", self.error_content_type)
+            self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if self.command != "HEAD" and body: self.wfile.write(body)
+    def send_response(self, code, message=None):
+        self.log_request(code)
+        self.send_response_only(code, message)
+        self.send_header("Server", self.version_string())
+        self.send_header("Date", self.date_time_string())
+    def send_response_only(self, code, message=None):
+        if self.request_version != "HTTP/0.9":
+            if message is None: message = self.responses.get(int(code), ("", ""))[0]
+            if not hasattr(self, "_headers_buffer"): self._headers_buffer = []
+            self._headers_buffer.append(("%s %d %s\r\n" % (self.protocol_version, int(code), message)).encode("latin-1", "strict"))
+    def send_header(self, keyword, value):
+        if self.request_version != "HTTP/0.9":
+            if not hasattr(self, "_headers_buffer"): self._headers_buffer = []
+            self._headers_buffer.append(("%s: %s\r\n" % (keyword, value)).encode("latin-1", "strict"))
+        if keyword.lower() == "connection":
+            if value.lower() == "close": self.close_connection = True
+            elif value.lower() == "keep-alive": self.close_connection = False
+    def end_headers(self):
+        if self.request_version != "HTTP/0.9":
+            self._headers_buffer.append(b"\r\n")
+            self.flush_headers()
+    def flush_headers(self):
+        if hasattr(self, "_headers_buffer"):
+            self.wfile.write(b"".join(self._headers_buffer))
+            self._headers_buffer = []
+    def log_request(self, code="-", size="-"): self.log_message('"%s" %s %s', self.requestline, str(int(code) if code != "-" else code), str(size))
+    def log_error(self, format, *args): self.log_message(format, *args)
+    def log_message(self, format, *args):
+        _sys.stderr.write("%s - - [%s] %s\n" % (self.address_string(), self.log_date_time_string(), format % args))
+    def version_string(self): return self.server_version + " " + self.sys_version
+    def date_time_string(self, timestamp=None):
+        if timestamp is None: timestamp = _time.time()
+        return _time.strftime("%a, %d %b %Y %H:%M:%S GMT", _time.gmtime(timestamp))
+    def log_date_time_string(self): return _time.strftime("%d/%b/%Y %H:%M:%S", _time.localtime(_time.time()))
+    def address_string(self): return self.client_address[0]
+class SimpleHTTPRequestHandler(BaseHTTPRequestHandler):
+    server_version = "SimpleHTTP/0.6"
+    index_pages = ("index.html", "index.htm")
+    extensions_map = {".gz": "application/gzip", ".Z": "application/octet-stream", ".bz2": "application/x-bzip2", ".xz": "application/x-xz"}
+    def __init__(self, *args, directory=None, **kwargs):
+        self.directory = _os.fspath(directory or _os.getcwd())
+        BaseHTTPRequestHandler.__init__(self, *args, **kwargs)
+    def do_GET(self):
+        f = self.send_head()
+        if f is not None: self.wfile.write(f)
+    def do_HEAD(self): self.send_head()
+    def send_head(self):
+        path = self.translate_path(self.path)
+        if _os.path.isdir(path):
+            url, _, query = self.path.partition("?")
+            if not url.endswith("/"):
+                self.send_response(301)
+                self.send_header("Location", url + "/" + ("?" + query if query else ""))
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return None
+            for index in self.index_pages:
+                index = _os.path.join(path, index)
+                if _os.path.isfile(index):
+                    path = index
+                    break
+            else: return self.list_directory(path)
+        ctype = self.guess_type(path)
+        if path.endswith("/"):
+            self.send_error(404, "File not found")
+            return None
+        try:
+            with open(path, "rb") as f: data = f.read()
+            when = _os.stat(path).st_mtime
+        except OSError:
+            self.send_error(404, "File not found")
+            return None
+        self.send_response(200)
+        self.send_header("Content-type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Last-Modified", self.date_time_string(when))
+        self.end_headers()
+        return data
+    def list_directory(self, path):
+        try: names = _os.listdir(path)
+        except OSError:
+            self.send_error(404, "No permission to list directory")
+            return None
+        names.sort(key=lambda a: a.lower())
+        title = "Directory listing for " + _html.escape(_up.unquote(self.path), quote=False)
+        r = ["<!DOCTYPE HTML>", '<html lang="en">', "<head>", '<meta charset="utf-8">', "<title>%s</title>\n</head>" % title, "<body>\n<h1>%s</h1>" % title, "<hr>\n<ul>"]
+        for name in names:
+            full = _os.path.join(path, name)
+            shown = link = name
+            if _os.path.isdir(full): shown = link = name + "/"
+            if _os.path.islink(full): shown = name + "@"
+            r.append('<li><a href="%s">%s</a></li>' % (_up.quote(link), _html.escape(shown, quote=False)))
+        r.append("</ul>\n<hr>\n</body>\n</html>\n")
+        encoded = "\n".join(r).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(encoded)))
+        self.end_headers()
+        return encoded
+    def translate_path(self, path):
+        path = path.split("?", 1)[0].split("#", 1)[0]
+        slash = path.rstrip().endswith("/")
+        result = self.directory
+        words = []
+        for word in _up.unquote(path).split("/"):
+            if word == "..":
+                if words: words.pop()
+            elif word and word != ".": words.append(word)
+        for word in words: result = _os.path.join(result, word)
+        return result + "/" if slash else result
+    def guess_type(self, path):
+        base, ext = _os.path.splitext(path)
+        ext = ext.lower()
+        if ext in self.extensions_map: return self.extensions_map[ext]
+        return {".txt": "text/plain", ".html": "text/html", ".htm": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".py": "text/x-python", ".sh": "application/x-sh", ".c": "text/plain", ".h": "text/plain",
+            ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".svg": "image/svg+xml", ".ico": "image/vnd.microsoft.icon", ".pdf": "application/pdf", ".zip": "application/zip", ".tar": "application/x-tar",
+            ".tgz": "application/x-tar", ".xml": "text/xml", ".csv": "text/csv", ".md": "text/markdown", ".mp4": "video/mp4", ".mp3": "audio/mpeg", ".o": "application/octet-stream", ".bin": "application/octet-stream", ".so": "application/octet-stream",
+            ".exe": "application/octet-stream", ".php": "application/x-httpd-php"}.get(ext, "application/octet-stream")
+class CGIHTTPRequestHandler(SimpleHTTPRequestHandler): pass
+def test(HandlerClass=BaseHTTPRequestHandler, ServerClass=ThreadingHTTPServer, protocol="HTTP/1.0", port=8000, bind=None):
+    HandlerClass.protocol_version = protocol
+    with ServerClass((bind or "0.0.0.0", port), HandlerClass) as s:
+        host = bind or "0.0.0.0"
+        print("Serving HTTP on %s port %s (http://%s:%s/) ..." % (host, port, host, port))
+        try: s.serve_forever()
+        except KeyboardInterrupt:
+            print("\nKeyboard interrupt received, exiting.")
+            _sys.exit(0)
+#: ssl
+OPENSSL_VERSION = "OpenSSL 3.0.13 30 Jan 2024"
+OPENSSL_VERSION_INFO = (3, 0, 0, 13, 0)
+OPENSSL_VERSION_NUMBER = 805306576
+CERT_NONE, CERT_OPTIONAL, CERT_REQUIRED = 0, 1, 2
+PROTOCOL_TLS = PROTOCOL_SSLv23 = PROTOCOL_TLS_CLIENT = 16
+PROTOCOL_TLSv1_2 = 5
+HAS_SNI = HAS_TLSv1_2 = HAS_TLSv1_3 = True
+class SSLError(OSError): pass
+class SSLCertVerificationError(SSLError): pass
+class SSLContext:
+    def __init__(self, protocol=2, *a, **k): self.check_hostname = True; self.verify_mode = 2; self.options = 0
+    def wrap_socket(self, s, *a, **k): return s
+    def load_verify_locations(self, *a, **k): pass
+    def load_cert_chain(self, *a, **k): pass
+    def load_default_certs(self, *a, **k): pass
+    def set_ciphers(self, c): pass
+    def set_alpn_protocols(self, c): pass
+def create_default_context(*a, **k): return SSLContext()
+def _create_unverified_context(*a, **k):
+    c = SSLContext()
+    c.check_hostname = False
+    c.verify_mode = 0
+    return c
+_create_default_https_context = create_default_context
+def wrap_socket(s, *a, **k): return s
+#: tempfile
+import os as _os, random as _r
+tempdir = None
+def gettempdir(): return _os.environ.get("TMPDIR", "/tmp")
+def _name(suffix, prefix, dir): return _os.path.join(dir or gettempdir(), (prefix or "tmp") + "".join(_r.choices("abcdefghijklmnopqrstuvwxyz0123456789_", k=8)) + (suffix or ""))
+def mktemp(suffix="", prefix="tmp", dir=None): return _name(suffix, prefix, dir)
+def mkdtemp(suffix=None, prefix=None, dir=None):
+    n = _name(suffix, prefix, dir)
+    _os.mkdir(n)
+    _os.chmod(n, 0o700)
+    return n
+def mkstemp(suffix=None, prefix=None, dir=None, text=False):
+    n = _name(suffix, prefix, dir)
+    return _os.open(n, _os.O_RDWR | _os.O_CREAT, 0o600), n
+class _File:
+    def __init__(self, mode, suffix, prefix, dir, delete): self.name = _name(suffix, prefix, dir); self._d = delete; self._f = open(self.name, mode)
+    def __getattr__(self, n): return getattr(self._f, n)
+    def __iter__(self): return iter(self._f)
+    def close(self):
+        self._f.close()
+        if self._d and _os.path.exists(self.name): _os.unlink(self.name)
+    def __enter__(self): return self
+    def __exit__(self, *a): self.close()
+def NamedTemporaryFile(mode="w+b", buffering=-1, encoding=None, newline=None, suffix=None, prefix=None, dir=None, delete=True, **k): return _File(mode, suffix, prefix, dir, delete)
+def TemporaryFile(mode="w+b", *a, **k): return _File(mode, None, None, None, True)
+class TemporaryDirectory:
+    def __init__(self, suffix=None, prefix=None, dir=None, **k): self.name = mkdtemp(suffix, prefix, dir)
+    def cleanup(self):
+        import shutil
+        shutil.rmtree(self.name)
+    def __enter__(self): return self.name
+    def __exit__(self, *a): self.cleanup()
+#: pathlib
+import os as _os, glob as _g
+class PurePath:
+    def __init__(self, *p):
+        s = _os.path.join(*[str(x) for x in p]) if p else "."
+        parts = [x for x in s.split("/") if x and x != "."]
+        self._s = ("/" if s.startswith("/") else "") + "/".join(parts) or "."
+    def __str__(self): return self._s
+    def __fspath__(self): return self._s
+    def __repr__(self): return "PosixPath(%r)" % self._s
+    def __truediv__(self, o): return Path(self._s, o)
+    def __rtruediv__(self, o): return Path(o, self._s)
+    def __eq__(self, o): return isinstance(o, PurePath) and self._s == o._s
+    def __lt__(self, o): return self._s < o._s
+    def __hash__(self): return hash(self._s)
+    @property
+    def name(self): return "" if self._s in ("/", ".") else self._s.rpartition("/")[2]
+    @property
+    def suffix(self): return _os.path.splitext(self.name)[1]
+    @property
+    def suffixes(self): return ["." + s for s in self.name.lstrip(".").split(".")[1:]]
+    @property
+    def stem(self): return _os.path.splitext(self.name)[0]
+    @property
+    def parent(self): return Path(_os.path.dirname(self._s) or ".")
+    @property
+    def parents(self):
+        out = []
+        p = self
+        while p.parent != p:
+            p = p.parent
+            out.append(p)
+        return out
+    @property
+    def parts(self): return (("/",) if self._s.startswith("/") else ()) + tuple(x for x in self._s.split("/") if x and x != ".")
+    def is_absolute(self): return self._s.startswith("/")
+    def joinpath(self, *a): return Path(self._s, *a)
+    def as_posix(self): return self._s
+    def with_name(self, n): return self.parent / n
+    def with_suffix(self, s): return self.parent / (self.stem + s)
+    def relative_to(self, o):
+        o = str(o).rstrip("/") + "/"
+        if self._s + "/" == o: return Path(".")
+        if not self._s.startswith(o): raise ValueError("%r is not in the subpath of %r" % (self._s, o[:-1]))
+        return Path(self._s[len(o):])
+class Path(PurePath):
+    @classmethod
+    def home(cls): return cls(_os.path.expanduser("~"))
+    @classmethod
+    def cwd(cls): return cls(_os.getcwd())
+    def exists(self): return _os.path.exists(self._s)
+    def is_file(self): return _os.path.isfile(self._s)
+    def is_dir(self): return _os.path.isdir(self._s)
+    def is_symlink(self): return _os.path.islink(self._s)
+    def stat(self): return _os.stat(self._s)
+    def open(self, mode="r", *a, **k): return open(self._s, mode)
+    def read_text(self, *a, **k):
+        with self.open() as f: return f.read()
+    def read_bytes(self):
+        with self.open("rb") as f: return f.read()
+    def write_text(self, s, *a, **k):
+        with self.open("w") as f: return f.write(s)
+    def write_bytes(self, s):
+        with self.open("wb") as f: return f.write(s)
+    def iterdir(self): return (self / n for n in _os.listdir(self._s))
+    def glob(self, p): return (Path(n) for n in _g.glob(_os.path.join(self._s, p)))
+    def rglob(self, p):
+        import fnmatch
+        for d, ds, fs in _os.walk(self._s):
+            for n in ds + fs:
+                if fnmatch.fnmatch(n, p): yield Path(d, n)
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        try: (_os.makedirs if parents else _os.mkdir)(self._s)
+        except FileExistsError:
+            if not exist_ok: raise
+    def touch(self, *a, **k): self.open("a").close()
+    def unlink(self, missing_ok=False):
+        try: _os.unlink(self._s)
+        except FileNotFoundError:
+            if not missing_ok: raise
+    def rmdir(self): _os.rmdir(self._s)
+    def rename(self, o): _os.rename(self._s, str(o)); return Path(o)
+    replace = rename
+    def chmod(self, m): _os.chmod(self._s, m)
+    def resolve(self, strict=False): return Path(_os.path.realpath(self._s))
+    def absolute(self): return Path(_os.path.abspath(self._s))
+    def expanduser(self): return Path(_os.path.expanduser(self._s))
+    def symlink_to(self, t, *a): _os.symlink(str(t), self._s)
+    def owner(self):
+        import pwd
+        return pwd.getpwuid(self.stat().st_uid).pw_name
+PosixPath = Path
+PurePosixPath = PurePath
+#: argparse
+import sys as _sys, os as _os, textwrap as _w
+SUPPRESS = "==SUPPRESS=="
+REMAINDER, OPTIONAL, ZERO_OR_MORE, ONE_OR_MORE, PARSER = "...", "?", "*", "+", "A..."
+class ArgumentTypeError(Exception): pass
+class ArgumentError(Exception):
+    def __init__(self, a, m): self.a = a; self.message = m
+    def __str__(self): return ("argument %s: " % _title(self.a) if self.a else "") + self.message
+class HelpFormatter:
+    _raw = False
+    _defaults = False
+class RawDescriptionHelpFormatter(HelpFormatter): _raw = True
+class RawTextHelpFormatter(RawDescriptionHelpFormatter): pass
+class ArgumentDefaultsHelpFormatter(HelpFormatter): _defaults = True
+class MetavarTypeHelpFormatter(HelpFormatter): pass
+class Namespace:
+    def __init__(self, **k):
+        for n in k: setattr(self, n, k[n])
+    def __repr__(self): return "Namespace(" + ", ".join("%s=%r" % (k, v) for k, v in self.__dict__.items()) + ")"
+    def __eq__(self, o): return self.__dict__ == o.__dict__
+    def __contains__(self, k): return k in self.__dict__
+class FileType:
+    def __init__(self, mode="r", *a, **k): self.mode = mode
+    def __call__(self, n):
+        if n == "-": return _sys.stdin if "r" in self.mode else _sys.stdout
+        try: return open(n, self.mode)
+        except OSError as e: raise ArgumentTypeError("can't open '%s': %s" % (n, e))
+class BooleanOptionalAction: pass
+class Action:
+    def __init__(self, option_strings=(), dest=None, nargs=None, const=None, default=None, type=None, choices=None, required=False, help=None, metavar=None, action="store", version=None, **k):
+        self.option_strings = list(option_strings); self.dest = dest; self.nargs = nargs; self.const = const; self.default = default; self.type = type; self.choices = choices; self.required = required; self.help = help; self.metavar = metavar; self.action = action; self.version = version
+_Action = Action
+def _title(a):
+    if a.option_strings: return "/".join(a.option_strings)
+    return a.metavar or a.dest
+def _meta(a):
+    if a.metavar: return a.metavar
+    if a.choices is not None: return "{" + ",".join(str(c) for c in a.choices) + "}"
+    return a.dest.upper() if a.option_strings else a.dest
+def _shape(a):
+    m = _meta(a)
+    n = a.nargs
+    if a.action in ("store_true", "store_false", "store_const", "count", "append_const", "help", "version"): return ""
+    if isinstance(m, tuple): return " ".join(m)
+    if n is None: return m
+    if n == "?": return "[" + m + "]"
+    if n == "*": return "[" + m + " ...]"
+    if n == "+": return m + " [" + m + " ...]"
+    if n == "...": return "..."
+    if n == "A...": return m + " ..."
+    return " ".join([m] * n)
+class _Group:
+    def __init__(self, p, title=None, description=None, exclusive=False, required=False): self._p = p; self.title = title; self.description = description; self._a = []; self.exclusive = exclusive; self.required = required
+    def add_argument(self, *n, **k):
+        a = self._p._make(*n, **k)
+        self._a.append(a)
+        if not self.exclusive: self._p._in.append(a)
+        return a
+    def add_mutually_exclusive_group(self, required=False): return self._p.add_mutually_exclusive_group(required)
+class _Sub:
+    def __init__(self, p, a): self._p = p; self._a = a; self.choices = {}; self._help = []
+    def add_parser(self, name, help=None, aliases=(), **k):
+        k.setdefault("prog", self._p.prog + " " + name)
+        p = ArgumentParser(**k)
+        for n in (name,) + tuple(aliases): self.choices[n] = p
+        if help is not None: self._help.append((name, help))
+        return p
+class ArgumentParser:
+    def __init__(self, prog=None, usage=None, description=None, epilog=None, parents=(), formatter_class=HelpFormatter, prefix_chars="-", fromfile_prefix_chars=None, argument_default=None, conflict_handler="error", add_help=True, allow_abbrev=True, exit_on_error=True):
+        self.prog = prog or _os.path.basename(_sys.argv[0]); self.usage = usage; self.description = description; self.epilog = epilog; self.formatter_class = formatter_class
+        self._actions = []; self._in = []; self._groups = []; self._only = []; self._sub = None; self._d = {}
+        if add_help: self.add_argument("-h", "--help", action="help", default=SUPPRESS, help="show this help message and exit")
+        for p in parents:
+            self._actions += [a for a in p._actions if a.action != "help"]
+    def _make(self, *n, **k):
+        action = k.pop("action", "store")
+        if n and n[0].startswith("-"):
+            dest = k.pop("dest", None) or ([x for x in n if x.startswith("--")] or n)[0].lstrip("-").replace("-", "_")
+            opts = n
+        else: dest = n[0] if n else k.pop("dest", None); opts = ()
+        if action == "store_true": k.setdefault("default", False); k["const"] = True
+        elif action == "store_false": k.setdefault("default", True); k["const"] = False
+        elif action is BooleanOptionalAction: opts = opts + tuple("--no-" + o[2:] for o in opts if o.startswith("--")); action = "bool"; k["nargs"] = 0
+        a = Action(opts, dest, action=action, **k)
+        a.positional = not opts
+        if a.positional: a.required = a.nargs not in ("?", "*", "...")
+        for o in self._actions:
+            for s in opts:
+                if s in o.option_strings: raise ArgumentError(a, "conflicting option string: " + s)
+        self._actions.append(a)
+        return a
+    def add_argument(self, *n, **k): return self._make(*n, **k)
+    def add_argument_group(self, title=None, description=None, **k):
+        g = _Group(self, title, description)
+        self._groups.append(g)
+        return g
+    def add_mutually_exclusive_group(self, required=False):
+        g = _Group(self, exclusive=True, required=required)
+        self._only.append(g)
+        return g
+    def add_subparsers(self, title=None, description=None, dest=None, required=False, help=None, metavar=None, **k):
+        a = Action((), dest or SUPPRESS, "A...", help=help, metavar=metavar, required=required)
+        a.positional = True
+        self._sub = _Sub(self, a)
+        a.choices = self._sub.choices
+        if title or description:
+            g = _Group(self, title or "subcommands", description)
+            g._a.append(a); self._in.append(a); self._groups.append(g)
+        self._actions.append(a)
+        return self._sub
+    def set_defaults(self, **k): self._d.update(k)
+    def get_default(self, n):
+        for a in self._actions:
+            if a.dest == n and a.default is not None: return a.default
+        return self._d.get(n)
+    def _parts(self):
+        opts, pos = [], []
+        for a in self._actions:
+            if a.help == SUPPRESS: continue
+            s = _shape(a)
+            if a.option_strings:
+                s = " | ".join(a.option_strings) if a.action == "bool" else a.option_strings[0] + (" " + s if s else "")
+                g = [g for g in self._only if a in g._a]
+                if g:
+                    l = [b for b in g[0]._a if b.help != SUPPRESS]
+                    s = (("(" if g[0].required else "[") if a is l[0] else "") + s + ((")" if g[0].required else "]") if a is l[-1] else " |")
+                elif not a.required: s = "[" + s + "]"
+                opts.append(s)
+            else: pos.append(s)
+        return opts, pos
+    def format_usage(self):
+        if self.usage: return "usage: " + self.usage.replace("%(prog)s", self.prog) + "\n"
+        opts, pos = self._parts()
+        head = "usage: " + self.prog
+        line = " ".join([head] + opts + pos)
+        width = int(_os.environ.get("COLUMNS", 80)) - 2
+        if len(line) <= width: return line + "\n"
+        pad = " " * (len(head) + 1)
+        def wrap(parts, first):
+            out, l = [], first
+            for p in parts:
+                if len(l) + 1 + len(p) > width and l.strip() and l != first: out.append(l); l = pad.rstrip(" ") + pad[:-1] if False else pad[:-1]
+                l += " " + p
+            out.append(l)
+            return out
+        out = wrap(opts, head) if opts else []
+        if pos: out += wrap(pos, pad[:-1] if opts else head)
+        return "\n".join(out) + "\n"
+    def _row(self, a):
+        s = _shape(a)
+        if a.option_strings: return ", ".join(o + (" " + s if s else "") for o in a.option_strings)
+        return _meta(a) if a.nargs != "A..." or a.metavar or a.choices else ""
+    def _text(self, a):
+        h = a.help
+        if self.formatter_class._defaults and "%(default)" not in h and a.default is not SUPPRESS and (a.option_strings or a.nargs in ("?", "*")): h += " (default: %(default)s)"
+        d = {n: getattr(v, "__name__", v) if callable(v) else v for n, v in a.__dict__.items()}
+        d["prog"] = self.prog
+        if a.choices is not None: d["choices"] = ", ".join(str(c) for c in a.choices)
+        return h % d
+    def format_help(self):
+        out = [self.format_usage()]
+        fill = (lambda t: t) if self.formatter_class._raw else (lambda t: _w.fill(" ".join(t.split()), int(_os.environ.get("COLUMNS", 80)) - 2))
+        if self.description: out.append(fill(self.description.replace("%(prog)s", self.prog)) + "\n")
+        shown = [a for a in self._actions if a.help != SUPPRESS]
+        sections = [("positional arguments", None, [a for a in shown if a.positional and a not in self._in]), ("options", None, [a for a in shown if not a.positional and a not in self._in])]
+        sections += [(g.title, g.description, [a for a in g._a if a.help != SUPPRESS]) for g in self._groups]
+        rows = [self._row(a) for s in sections for a in s[2]] + (["  " + n for n, h in self._sub._help] if self._sub else [])
+        at = min(max([len(r) + 4 for r in rows] or [0]), 24)
+        for title, about, actions in sections:
+            if not actions and not about: continue
+            s = title + ":\n" + ("  " + about + "\n\n" if about else "")
+            for a in actions:
+                s += self._line(self._row(a), self._text(a) if a.help else "", at)
+                if self._sub and a is self._sub._a:
+                    for n, h in self._sub._help: s += self._line("  " + n, h, at)
+            out.append(s)
+        if self.epilog: out.append(fill(self.epilog.replace("%(prog)s", self.prog)) + "\n")
+        return "\n".join(out)
+    def _line(self, left, text, at):
+        l = "  " + left
+        if not text: return l + "\n"
+        lines = text.splitlines() if self.formatter_class.__name__ == "RawTextHelpFormatter" else _w.wrap(" ".join(text.split()), max(int(_os.environ.get("COLUMNS", 80)) - 2 - at, 11))
+        s = l + "\n" + " " * at if len(l) > at - 2 else l.ljust(at)
+        return s + ("\n" + " " * at).join(lines) + "\n"
+    def print_help(self, file=None): (file or _sys.stdout).write(self.format_help())
+    def print_usage(self, file=None): (file or _sys.stdout).write(self.format_usage())
+    def exit(self, status=0, message=None):
+        if message: _sys.stderr.write(message)
+        _sys.exit(status)
+    def error(self, m):
+        self.print_usage(_sys.stderr)
+        self.exit(2, "%s: error: %s\n" % (self.prog, m))
+    def _value(self, a, s):
+        if a.type is not None:
+            try: s = a.type(s)
+            except ArgumentTypeError as e: raise ArgumentError(a, str(e))
+            except (ValueError, TypeError): raise ArgumentError(a, "invalid %s value: %r" % (getattr(a.type, "__name__", repr(a.type)), s))
+        if a.choices is not None and s not in a.choices: raise ArgumentError(a, "invalid choice: %r (choose from %s)" % (s, ", ".join(repr(c) for c in a.choices)))
+        return s
+    def _find(self, s):
+        for a in self._actions:
+            if s in a.option_strings: return a, None
+        if s.startswith("--"):
+            n, e, v = s.partition("=")
+            m = [(a, o) for a in self._actions for o in a.option_strings if o == n] or [(a, o) for a in self._actions for o in a.option_strings if o.startswith(n)]
+            if len(m) > 1: raise ArgumentError(None, "ambiguous option: %s could match %s" % (s, ", ".join(o for a, o in m)))
+            if m: return m[0][0], v if e else None
+        elif len(s) > 2:
+            for a in self._actions:
+                if s[:2] in a.option_strings: return a, s[2:]
+        return None, None
+    def _apply(self, a, vals, ns, opt=None):
+        k = a.action
+        if k == "help": self.print_help(); self.exit()
+        if k == "version": _sys.stdout.write((a.version or "").replace("%(prog)s", self.prog) + "\n"); self.exit()
+        if k in ("store_true", "store_false", "store_const"): v = a.const
+        elif k == "bool": v = not opt.startswith("--no-")
+        elif k == "count": v = (getattr(ns, a.dest, None) or 0) + 1
+        elif k == "append_const": v = (getattr(ns, a.dest, None) or []) + [a.const]
+        elif isinstance(k, type):
+            k(a.option_strings, a.dest, nargs=a.nargs)(self, ns, vals, opt)
+            return
+        elif k in ("append", "extend"): v = list(getattr(ns, a.dest, None) or []) + (vals if k == "extend" else [vals])
+        else: v = vals
+        setattr(ns, a.dest, v)
+    def parse_known_args(self, args=None, namespace=None):
+        args = list(_sys.argv[1:] if args is None else args)
+        ns = Namespace() if namespace is None else namespace
+        for a in self._actions:
+            if a.dest != SUPPRESS and a.default is not SUPPRESS and not hasattr(ns, a.dest): setattr(ns, a.dest, a.default)
+        for n in self._d:
+            if not hasattr(ns, n) or getattr(ns, n) is None: setattr(ns, n, self._d[n])
+        for a in self._actions:
+            if isinstance(a.default, str) and a.type is not None and a.default != SUPPRESS: setattr(ns, a.dest, a.type(a.default))
+        try: return self._parse(args, ns)
+        except ArgumentError as e: self.error(str(e))
+    def _parse(self, args, ns):
+        extra, seen = [], []
+        pos = [a for a in self._actions if a.positional]
+        free = []
+        i = 0
+        negative = lambda s: s[1:].replace(".", "", 1).isdigit()
+        isopt = lambda s: len(s) > 1 and s[0] == "-" and not (negative(s) and not self._find(s)[0]) and " " not in s
+        flags = ("store_true", "store_false", "store_const", "count", "append_const", "help", "version", "bool")
+        def fill(final=False):
+            while pos and (free or final):
+                a = pos[0]
+                rest = sum(1 if b.nargs is None or b.nargs == "+" or b.nargs == "A..." else b.nargs if isinstance(b.nargs, int) else 0 for b in pos[1:])
+                n = a.nargs
+                have = len(free) - rest
+                if n is None: take = 1
+                elif n == "?": take = 1 if have > 0 else 0
+                elif n in ("*", "...", "+", "A..."): take = max(have, 0)
+                else: take = n
+                if n in ("+", "A...") and take < 1 or len(free) < take: return
+                pos.pop(0)
+                vals = free[:take]
+                del free[:take]
+                if n == "A...":
+                    name = vals[0]
+                    if name not in a.choices: raise ArgumentError(a, "invalid choice: %r (choose from %s)" % (name, ", ".join(repr(c) for c in a.choices)))
+                    if a.dest != SUPPRESS: setattr(ns, a.dest, name)
+                    seen.append(a)
+                    _, more = a.choices[name].parse_known_args(vals[1:], ns)
+                    extra.extend(more)
+                    continue
+                vals = [self._value(a, v) for v in vals]
+                if vals or n not in ("?", "*"):
+                    self._apply(a, vals if n not in (None, "?") else vals[0], ns)
+                elif n == "*" and a.default is None: setattr(ns, a.dest, [])
+                seen.append(a)
+        while i < len(args):
+            s = args[i]
+            i += 1
+            if s == "--": free += args[i:]; break
+            if pos and pos[0].nargs == "A..." and not isopt(s): free += [s] + args[i:]; break
+            if not isopt(s): free.append(s); continue
+            if free and pos and pos[0].nargs != "...": fill()
+            a, v = self._find(s)
+            if a is None: extra.append(s); continue
+            opt = s.partition("=")[0]
+            if a.action in flags:
+                self._apply(a, None, ns, opt)
+                if v and not s.startswith("--"): i -= 1; args[i] = "-" + v
+                elif v is not None: raise ArgumentError(a, "ignored explicit argument %r" % v)
+            else:
+                vals = [v] if v is not None else []
+                n = a.nargs
+                want = 1 if n in (None, "?") else 9999 if n in ("*", "+", "...") else n
+                while v is None and len(vals) < want and i < len(args) and not isopt(args[i]) and args[i] != "--": vals.append(args[i]); i += 1
+                if n is None and not vals: raise ArgumentError(a, "expected one argument")
+                if n == "+" and not vals: raise ArgumentError(a, "expected at least one argument")
+                if isinstance(n, int) and len(vals) < n: raise ArgumentError(a, "expected %d argument%s" % (n, "" if n == 1 else "s"))
+                vals = [self._value(a, x) for x in vals]
+                self._apply(a, vals if n not in (None, "?") else vals[0] if vals else a.const, ns, opt)
+            for g in self._only:
+                if a in g._a:
+                    for b in seen:
+                        if b in g._a and b is not a: raise ArgumentError(a, "not allowed with argument " + _title(b))
+            seen.append(a)
+        fill(True)
+        extra = extra + free
+        lost = [_title(a) if a.dest != SUPPRESS or a.metavar else "{" + ",".join(a.choices) + "}" for a in self._actions if a.required and a not in seen]
+        if lost: raise ArgumentError(None, "the following arguments are required: " + ", ".join(lost))
+        for g in self._only:
+            if g.required and not [a for a in g._a if a in seen]: raise ArgumentError(None, "one of the arguments %s is required" % " ".join(_title(a) for a in g._a))
+        return ns, extra
+    def parse_args(self, args=None, namespace=None):
+        ns, extra = self.parse_known_args(args, namespace)
+        if extra: self.error("unrecognized arguments: " + " ".join(extra))
+        return ns
+#: optparse
+import sys as _sys, os as _os
+class OptParseError(Exception): pass
+class Values:
+    def __init__(self, d): self.__dict__.update(d) if False else [setattr(self, k, v) for k, v in d.items()]
+    def __repr__(self): return str(self.__dict__)
+    def ensure_value(self, n, v):
+        if getattr(self, n, None) is None: setattr(self, n, v)
+        return getattr(self, n)
+class Option:
+    def __init__(self, *n, action="store", type=None, dest=None, default=None, nargs=1, const=None, choices=None, callback=None, help=None, metavar=None):
+        self.n = n; self.action = action; self.type = type or ("choice" if choices else "string"); self.default = default; self.nargs = nargs; self.const = const; self.choices = choices; self.callback = callback; self.help = help; self.metavar = metavar
+        self.dest = dest or ([x for x in n if x.startswith("--")] or n)[0].lstrip("-").replace("-", "_")
+    def _names(self):
+        m = self.metavar or self.dest.upper()
+        v = self.action in ("store", "append")
+        return ", ".join([x + (" " + m if v else "") for x in self.n if not x.startswith("--")] + [x + ("=" + m if v else "") for x in self.n if x.startswith("--")])
+class OptionGroup:
+    def __init__(self, p, title, description=None): self.title = title; self.description = description; self._o = []
+    def add_option(self, *a, **k):
+        o = Option(*a, **k)
+        self._o.append(o)
+        return o
+class OptionParser:
+    def __init__(self, usage=None, version=None, description=None, prog=None, epilog=None, add_help_option=True, **k):
+        self.usage = usage or "%prog [options]"; self.version = version; self.description = description; self.prog = prog or _os.path.basename(_sys.argv[0]); self.epilog = epilog; self._o = []; self._g = []; self._d = {}
+        if version: self.add_option("--version", action="version", help="show program's version number and exit")
+        if add_help_option: self.add_option("-h", "--help", action="help", help="show this help message and exit")
+    def add_option(self, *a, **k):
+        o = a[0] if a and isinstance(a[0], Option) else Option(*a, **k)
+        self._o.append(o)
+        return o
+    def add_option_group(self, g, *a):
+        if isinstance(g, str): g = OptionGroup(self, g, *a)
+        self._g.append(g)
+        return g
+    def set_defaults(self, **k): self._d.update(k)
+    def set_usage(self, u): self.usage = u
+    def get_usage(self): return "Usage: " + self.usage.replace("%prog", self.prog) + "\n"
+    def print_usage(self, file=None): print(self.get_usage(), file=file or _sys.stdout)
+    def format_help(self):
+        s = self.get_usage() + ("\n" + self.description + "\n" if self.description else "") + "\nOptions:\n"
+        every = self._o + [o for g in self._g for o in g._o]
+        at = min(max(len(o._names()) for o in every) + 4, 24)
+        def rows(l, pad):
+            t = ""
+            for o in l:
+                left = pad + o._names()
+                h = (o.help or "").replace("%default", str(o.default))
+                t += (left.ljust(at) if len(left) <= at - 2 else left + "\n" + " " * at) + h + "\n" if h else left + "\n"
+            return t
+        s += rows(self._o, "  ")
+        for g in self._g: s += "\n  " + g.title + ":\n" + ("    " + g.description + "\n\n" if g.description else "") + rows(g._o, "    ")
+        return s + ("\n" + self.epilog + "\n" if self.epilog else "")
+    def print_help(self, file=None): (file or _sys.stdout).write(self.format_help())
+    def exit(self, status=0, msg=None):
+        if msg: _sys.stderr.write(msg)
+        _sys.exit(status)
+    def error(self, m): self.print_usage(_sys.stderr); self.exit(2, "%s: error: %s\n" % (self.prog, m))
+    def parse_args(self, args=None, values=None):
+        args = list(_sys.argv[1:] if args is None else args)
+        every = self._o + [o for g in self._g for o in g._o]
+        v = Values({})
+        for o in every:
+            if o.action not in ("help", "version"):
+                if getattr(v, o.dest, None) is None: setattr(v, o.dest, o.default)
+        for k in self._d: setattr(v, k, self._d[k])
+        rest = []
+        while args:
+            s = args.pop(0)
+            if s == "--": rest += args; break
+            if len(s) < 2 or s[0] != "-": rest.append(s); continue
+            val = None
+            if s.startswith("--"):
+                n, e, x = s.partition("=")
+                if e: val = x
+                m = [o for o in every if n in o.n] or [o for o in every if [q for q in o.n if q.startswith(n)]]
+            else:
+                n = s[:2]
+                m = [o for o in every if n in o.n]
+                if len(s) > 2: val = s[2:]
+            if not m: self.error("no such option: " + n)
+            o = m[0]
+            if o.action in ("store", "append"):
+                if val is None:
+                    if not args: self.error("%s option requires 1 argument" % n)
+                    val = args.pop(0)
+                if o.type in ("int", int, "long"):
+                    try: val = int(val, 0)
+                    except ValueError: self.error("option %s: invalid integer value: %r" % (n, val))
+                elif o.type in ("float", float):
+                    try: val = float(val)
+                    except ValueError: self.error("option %s: invalid floating-point value: %r" % (n, val))
+                elif o.choices and val not in o.choices: self.error("option %s: invalid choice: %r (choose from %s)" % (n, val, ", ".join(repr(c) for c in o.choices)))
+                if o.action == "append": setattr(v, o.dest, (getattr(v, o.dest) or []) + [val])
+                else: setattr(v, o.dest, val)
+                continue
+            if val is not None and not s.startswith("--"): args.insert(0, "-" + val)
+            if o.action == "help": self.print_help(); self.exit()
+            elif o.action == "version": print(self.version.replace("%prog", self.prog)); self.exit()
+            elif o.action == "store_true": setattr(v, o.dest, True)
+            elif o.action == "store_false": setattr(v, o.dest, False)
+            elif o.action == "store_const": setattr(v, o.dest, o.const)
+            elif o.action == "count": setattr(v, o.dest, (getattr(v, o.dest) or 0) + 1)
+        return v, rest
+#: shlex
+def split(s, comments=False, posix=True):
+    out, w, q = [], None, ""
+    i = 0
+    while i < len(s):
+        c = s[i]
+        i += 1
+        if q:
+            if c == q: q = ""
+            elif c == "\\" and q == '"' and i < len(s) and s[i] in '"\\': w += s[i]; i += 1
+            else: w += c
+        elif c in " \t\r\n":
+            if w is not None: out.append(w); w = None
+        elif c in "'\"": q = c; w = w or ""
+        elif c == "#" and comments: break
+        elif c == "\\":
+            if i >= len(s): raise ValueError("No escaped character")
+            w = (w or "") + s[i]; i += 1
+        else: w = (w or "") + c
+    if q: raise ValueError("No closing quotation")
+    if w is not None: out.append(w)
+    return out
+def quote(s):
+    if not s: return "''"
+    if all(c.isalnum() and c.isascii() or c in "@%+=:,./-_" for c in s): return s
+    return "'" + s.replace("'", "'\"'\"'") + "'"
+def join(l): return " ".join(quote(x) for x in l)
+#: textwrap
+def wrap(text, width=70, initial_indent="", subsequent_indent="", **k):
+    out, l = [], initial_indent
+    empty = True
+    for w in text.split():
+        while True:
+            if empty and len(l) + len(w) > width and width > len(l):
+                n = width - len(l)
+                out.append(l + w[:n]); w = w[n:]; l = subsequent_indent
+                if w: continue
+                break
+            if empty: l += w; empty = False; break
+            if len(l) + 1 + len(w) <= width: l += " " + w; break
+            out.append(l); l = subsequent_indent; empty = True
+    if not empty: out.append(l)
+    return out
+def fill(text, width=70, **k): return "\n".join(wrap(text, width, **k))
+def shorten(text, width, placeholder=" [...]", **k):
+    text = " ".join(text.split())
+    if len(text) <= width: return text
+    out = ""
+    for w in text.split():
+        if len(out) + 1 + len(w) + len(placeholder) > width: break
+        out += (" " if out else "") + w
+    return out + placeholder
+def indent(text, prefix, predicate=None): return "".join(prefix + l if (predicate(l) if predicate else l.strip()) else l for l in text.splitlines(True))
+def dedent(text):
+    lines = text.split("\n")
+    n = min([len(l) - len(l.lstrip()) for l in lines if l.strip()] or [0])
+    return "\n".join(l[n:] if l.strip() else "" for l in lines)
+#: heapq
+def heappush(h, x):
+    h.append(x)
+    i = len(h) - 1
+    while i:
+        p = (i - 1) >> 1
+        if not h[i] < h[p]: break
+        h[i], h[p] = h[p], h[i]
+        i = p
+def _down(h, i):
+    n = len(h)
+    while True:
+        c = 2 * i + 1
+        if c >= n: return
+        if c + 1 < n and h[c + 1] < h[c]: c += 1
+        if not h[c] < h[i]: return
+        h[i], h[c] = h[c], h[i]
+        i = c
+def heappop(h):
+    if not h: raise IndexError("index out of range")
+    x = h.pop()
+    if not h: return x
+    x, h[0] = h[0], x
+    _down(h, 0)
+    return x
+def heapify(h):
+    for i in range(len(h) // 2 - 1, -1, -1): _down(h, i)
+def heapreplace(h, x): h[0], x = x, h[0]; _down(h, 0); return x
+def heappushpop(h, x):
+    if h and h[0] < x: h[0], x = x, h[0]; _down(h, 0)
+    return x
+def nlargest(n, it, key=None): return sorted(it, key=key, reverse=True)[:n]
+def nsmallest(n, it, key=None): return sorted(it, key=key)[:n]
+def merge(*its, key=None, reverse=False): return iter(sorted([x for i in its for x in i], key=key, reverse=reverse))
+#: bisect
+def bisect_left(a, x, lo=0, hi=None, *, key=None):
+    hi = len(a) if hi is None else hi
+    while lo < hi:
+        m = (lo + hi) // 2
+        if (key(a[m]) if key else a[m]) < x: lo = m + 1
+        else: hi = m
+    return lo
+def bisect_right(a, x, lo=0, hi=None, *, key=None):
+    hi = len(a) if hi is None else hi
+    while lo < hi:
+        m = (lo + hi) // 2
+        if x < (key(a[m]) if key else a[m]): hi = m
+        else: lo = m + 1
+    return lo
+bisect = bisect_right
+def insort_right(a, x, **k): a.insert(bisect_right(a, x, **k), x)
+def insort_left(a, x, **k): a.insert(bisect_left(a, x, **k), x)
+insort = insort_right
+#: fnmatch
+import re as _re
+def translate(p):
+    out, i = "", 0
+    while i < len(p):
+        c = p[i]
+        i += 1
+        if c == "*": out += ".*"
+        elif c == "?": out += "."
+        elif c == "[":
+            j = p.find("]", i + 1)
+            if j < 0: out += "\\["
+            else:
+                s = p[i:j]
+                out += "[" + ("^" + s[1:] if s[0] == "!" else s) + "]"
+                i = j + 1
+        else: out += _re.escape(c)
+    return "(?s:" + out + ")\\Z"
+def fnmatchcase(n, p): return _re.match(translate(p), n) is not None
+fnmatch = fnmatchcase
+def filter(names, p): return [n for n in names if fnmatchcase(n, p)]
+#: html
+def escape(s, quote=True):
+    s = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    return s.replace('"', "&quot;").replace("'", "&#x27;") if quote else s
+def unescape(s):
+    import re
+    s = re.sub("&#x([0-9a-fA-F]+);", lambda m: chr(int(m.group(1), 16)), s)
+    s = re.sub("&#([0-9]+);", lambda m: chr(int(m.group(1))), s)
+    for a, b in (("lt", "<"), ("gt", ">"), ("quot", '"'), ("nbsp", "\xa0"), ("apos", "'"), ("amp", "&")): s = s.replace("&" + a + ";", b)
+    return s
+#: csv
+QUOTE_MINIMAL, QUOTE_ALL, QUOTE_NONNUMERIC, QUOTE_NONE = 0, 1, 2, 3
+class Error(Exception): pass
+def reader(f, dialect="excel", delimiter=",", quotechar='"', **k):
+    row, w, q, line = [], "", False, None
+    for line in f:
+        i = 0
+        while i < len(line):
+            c = line[i]
+            i += 1
+            if q:
+                if c == quotechar:
+                    if line[i:i + 1] == quotechar: w += c; i += 1
+                    else: q = False
+                else: w += c
+            elif c == quotechar and not w: q = True
+            elif c == delimiter: row.append(w); w = ""
+            elif c in "\r\n": pass
+            else: w += c
+        if not q:
+            yield row + [w] if row or w or line.strip() else []
+            row, w = [], ""
+class writer:
+    def __init__(self, f, dialect="excel", delimiter=",", quotechar='"', quoting=0, lineterminator="\r\n", **k): self._f = f; self._d = delimiter; self._q = quotechar; self._a = quoting; self._e = lineterminator
+    def _c(self, v):
+        s = "" if v is None else str(v)
+        if self._a == 1 or self._a == 2 and not isinstance(v, (int, float)) or any(c in s for c in (self._d, self._q, "\n", "\r")): return self._q + s.replace(self._q, self._q * 2) + self._q
+        return s
+    def writerow(self, r): return self._f.write(self._d.join(self._c(v) for v in r) + self._e)
+    def writerows(self, rs):
+        for r in rs: self.writerow(r)
+class DictReader:
+    def __init__(self, f, fieldnames=None, **k): self._r = reader(f, **k); self.fieldnames = fieldnames if fieldnames is not None else next(self._r, None)
+    def __iter__(self): return self
+    def __next__(self):
+        r = next(self._r)
+        while not r: r = next(self._r)
+        return dict(zip(self.fieldnames, r))
+class DictWriter:
+    def __init__(self, f, fieldnames, restval="", extrasaction="raise", **k): self._w = writer(f, **k); self.fieldnames = fieldnames; self._v = restval
+    def writeheader(self): return self._w.writerow(self.fieldnames)
+    def writerow(self, d): return self._w.writerow([d.get(n, self._v) for n in self.fieldnames])
+    def writerows(self, ds):
+        for d in ds: self.writerow(d)
+#: configparser
+class Error(Exception): pass
+class NoSectionError(Error): pass
+class NoOptionError(Error): pass
+class MissingSectionHeaderError(Error): pass
+_none = object()
+class _Section(dict):
+    def getint(self, n, fallback=None): return int(self[n]) if n in self else fallback
+    def getfloat(self, n, fallback=None): return float(self[n]) if n in self else fallback
+    def getboolean(self, n, fallback=None): return self[n].lower() in ("1", "yes", "true", "on") if n in self else fallback
+class ConfigParser:
+    def __init__(self, *a, **k): self._s = {}; self._d = _Section(); self._k = k.get("allow_no_value", False)
+    def optionxform(self, s): return s.lower()
+    def read(self, names, encoding=None):
+        out = []
+        for n in [names] if isinstance(names, str) else names:
+            try:
+                with open(n) as f: self.read_string(f.read(), n)
+            except OSError: continue
+            out.append(n)
+        return out
+    def read_file(self, f, source=None): self.read_string("".join(f), source or "<???>")
+    def read_string(self, s, source="<string>"):
+        at = last = None
+        for i, l in enumerate(s.split("\n")):
+            t = l.strip()
+            if not t or t[0] in "#;": continue
+            if l[0] in " \t" and last: at[last] += "\n" + t; continue
+            if t[0] == "[" and "]" in t:
+                n = t[1:t.index("]")]
+                at = self._d if n == "DEFAULT" else self._s.setdefault(n, _Section(self._d))
+                last = None
+                continue
+            if at is None: raise MissingSectionHeaderError("File contains no section headers.\nfile: %r, line: %d\n%r" % (source, i + 1, l + "\n"))
+            cut = min([p for p in (t.find("="), t.find(":")) if p >= 0] or [len(t)])
+            last = self.optionxform(t[:cut].strip())
+            at[last] = t[cut + 1:].strip()
+    def read_dict(self, d, source=None):
+        for s in d: self[s] = d[s]
+    def sections(self): return list(self._s)
+    def has_section(self, s): return s in self._s
+    def add_section(self, s): self._s[s] = _Section(self._d)
+    def options(self, s): return list(self[s])
+    def items(self, s=None): return [(n, self._s[n]) for n in self._s] if s is None else list(self[s].items())
+    def has_option(self, s, o): return s in self._s and self.optionxform(o) in self._s[s]
+    def get(self, s, o, *, raw=False, vars=None, fallback=_none):
+        if s not in self._s and s != "DEFAULT":
+            if fallback is not _none: return fallback
+            raise NoSectionError("No section: %r" % s)
+        d = self[s]
+        o = self.optionxform(o)
+        if o in d: return d[o]
+        if fallback is not _none: return fallback
+        raise NoOptionError("No option %r in section: %r" % (o, s))
+    def getint(self, s, o, **k): return int(self.get(s, o, **k))
+    def getfloat(self, s, o, **k): return float(self.get(s, o, **k))
+    def getboolean(self, s, o, **k):
+        v = self.get(s, o, **k)
+        return v if isinstance(v, bool) else v.lower() in ("1", "yes", "true", "on")
+    def set(self, s, o, v=None): self[s][self.optionxform(o)] = v
+    def remove_option(self, s, o): return self[s].pop(self.optionxform(o), None) is not None
+    def remove_section(self, s): return self._s.pop(s, None) is not None
+    def __getitem__(self, s):
+        if s == "DEFAULT": return self._d
+        if s not in self._s: raise KeyError(s)
+        return self._s[s]
+    def __setitem__(self, s, d):
+        self._s[s] = _Section(self._d)
+        for n in d: self._s[s][self.optionxform(n)] = str(d[n])
+    def __contains__(self, s): return s in self._s or s == "DEFAULT"
+    def __iter__(self): return iter(["DEFAULT"] + list(self._s))
+    def write(self, f, space_around_delimiters=True):
+        e = " = " if space_around_delimiters else "="
+        for n, d in ([("DEFAULT", self._d)] if self._d else []) + list(self._s.items()):
+            f.write("[" + n + "]\n")
+            for k, v in d.items(): f.write(k + (e + v if v is not None else "") + "\n")
+            f.write("\n")
+RawConfigParser = SafeConfigParser = ConfigParser
+#: ipaddress
+import socket as _s
+class AddressValueError(ValueError): pass
+class NetmaskValueError(ValueError): pass
+class IPv4Address:
+    version = 4
+    max_prefixlen = 32
+    def __init__(self, a):
+        if isinstance(a, int): self._i = a
+        elif isinstance(a, bytes): self._i = int.from_bytes(a, "big")
+        else:
+            p = str(a).split(".")
+            if len(p) != 4: raise AddressValueError("Expected 4 octets in %r" % a)
+            for o in p:
+                if not o.isdigit(): raise AddressValueError("Only decimal digits permitted in %r in %r" % (o, a))
+                if len(o) > 3: raise AddressValueError("At most 3 characters permitted in %r in %r" % (o, a))
+                if int(o) > 255: raise AddressValueError("Octet %s (> 255) not permitted in %r" % (o, a))
+            self._i = int.from_bytes(bytes(int(o) for o in p), "big")
+    @property
+    def packed(self): return self._i.to_bytes(4, "big")
+    def __str__(self): return ".".join(str(b) for b in self.packed)
+    exploded = compressed = property(lambda self: str(self))
+    def __repr__(self): return "IPv4Address('%s')" % self
+    def __int__(self): return self._i
+    def __index__(self): return self._i
+    def __eq__(self, o): return isinstance(o, IPv4Address) and self._i == o._i
+    def __lt__(self, o): return self._i < o._i
+    def __le__(self, o): return self._i <= o._i
+    def __hash__(self): return hash(self._i)
+    def __add__(self, n): return IPv4Address(self._i + n)
+    def __sub__(self, n): return IPv4Address(self._i - n)
+    def _in(self, *nets): return any(self in ip_network(n) for n in nets)
+    is_private = property(lambda self: self._in("0.0.0.0/8", "10.0.0.0/8", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12", "192.0.0.0/29", "192.0.2.0/24", "192.168.0.0/16", "198.18.0.0/15", "198.51.100.0/24", "203.0.113.0/24", "240.0.0.0/4"))
+    is_global = property(lambda self: not self.is_private and not self._in("100.64.0.0/10"))
+    is_loopback = property(lambda self: self._in("127.0.0.0/8"))
+    is_multicast = property(lambda self: self._in("224.0.0.0/4"))
+    is_link_local = property(lambda self: self._in("169.254.0.0/16"))
+    is_reserved = property(lambda self: self._in("240.0.0.0/4"))
+    is_unspecified = property(lambda self: self._i == 0)
+    @property
+    def reverse_pointer(self): return ".".join(reversed(str(self).split("."))) + ".in-addr.arpa"
+class IPv4Network:
+    version = 4
+    def __init__(self, a, strict=True):
+        n, s, p = str(a).partition("/")
+        if "." in p: p = bin(IPv4Address(p)._i).count("1")
+        self.prefixlen = int(p) if s else 32
+        if not 0 <= self.prefixlen <= 32: raise NetmaskValueError("%r is not a valid netmask" % p)
+        i = IPv4Address(n)._i
+        self._m = (0xffffffff << (32 - self.prefixlen)) & 0xffffffff
+        if i & ~self._m & 0xffffffff and strict: raise ValueError("%s has host bits set" % a)
+        self._b = i & self._m
+        self.num_addresses = 1 << (32 - self.prefixlen)
+        self.network_address = IPv4Address(self._b); self.broadcast_address = IPv4Address(self._b + self.num_addresses - 1); self.netmask = IPv4Address(self._m); self.hostmask = IPv4Address(~self._m & 0xffffffff)
+    def __str__(self): return "%s/%d" % (self.network_address, self.prefixlen)
+    with_prefixlen = property(lambda self: str(self))
+    with_netmask = property(lambda self: "%s/%s" % (self.network_address, self.netmask))
+    def __repr__(self): return "IPv4Network('%s')" % self
+    def __contains__(self, a): return self._b <= a._i < self._b + self.num_addresses
+    def __iter__(self): return (IPv4Address(self._b + i) for i in range(self.num_addresses))
+    def __getitem__(self, i): return IPv4Address(self._b + (i if i >= 0 else self.num_addresses + i))
+    def __eq__(self, o): return isinstance(o, IPv4Network) and str(self) == str(o)
+    def __hash__(self): return hash(str(self))
+    def hosts(self):
+        if self.prefixlen >= 31: return iter(self)
+        return (IPv4Address(self._b + i) for i in range(1, self.num_addresses - 1))
+    def subnets(self, prefixlen_diff=1, new_prefix=None):
+        p = new_prefix or self.prefixlen + prefixlen_diff
+        return (IPv4Network("%s/%d" % (IPv4Address(self._b + i), p)) for i in range(0, self.num_addresses, 1 << (32 - p)))
+    def supernet(self, prefixlen_diff=1, new_prefix=None): return IPv4Network("%s/%d" % (self.network_address, new_prefix or self.prefixlen - prefixlen_diff), False)
+    def overlaps(self, o): return self._b <= o._b < self._b + self.num_addresses or o._b <= self._b < o._b + o.num_addresses
+class IPv6Address:
+    version = 6
+    def __init__(self, a):
+        try: self.packed = _s.inet_pton(10, str(a))
+        except OSError: raise AddressValueError("At least 3 parts expected in %r" % a)
+        self._s = _s.inet_ntop(10, self.packed)
+    def __str__(self): return self._s
+    def __repr__(self): return "IPv6Address('%s')" % self
+    def __int__(self): return int.from_bytes(self.packed, "big")
+    def __eq__(self, o): return isinstance(o, IPv6Address) and self.packed == o.packed
+    def __hash__(self): return hash(self.packed)
+    is_loopback = property(lambda self: self._s == "::1")
+    is_private = property(lambda self: self._s == "::1" or self.packed[0] in (0xfc, 0xfd, 0xfe))
+def ip_address(a):
+    for c in (IPv4Address, IPv6Address):
+        try: return c(a)
+        except ValueError: pass
+    raise ValueError("%r does not appear to be an IPv4 or IPv6 address" % a)
+def ip_network(a, strict=True): return IPv4Network(a, strict)
+class IPv4Interface(IPv4Address):
+    def __init__(self, a): IPv4Address.__init__(self, str(a).partition("/")[0]); self.network = IPv4Network(a, False); self.ip = IPv4Address(self._i)
+def ip_interface(a): return IPv4Interface(a)
+#: statistics
+import math as _m
+class StatisticsError(ValueError): pass
+def _data(d, n, what):
+    d = list(d)
+    if len(d) < n: raise StatisticsError(what)
+    return d
+def mean(d):
+    d = _data(d, 1, "mean requires at least one data point")
+    s = sum(d)
+    return s // len(d) if isinstance(s, int) and s % len(d) == 0 else s / len(d)
+fmean = lambda d, weights=None: float(mean(d))
+def median(d):
+    d = sorted(_data(d, 1, "no median for empty data"))
+    n = len(d)
+    return d[n // 2] if n % 2 else (d[n // 2 - 1] + d[n // 2]) / 2
+def mode(d):
+    d = _data(d, 1, "no mode for empty data")
+    return max(d, key=d.count)
+def _ss(d): m = sum(d) / len(d); return sum((x - m) ** 2 for x in d)
+def variance(d, xbar=None): d = _data(d, 2, "variance requires at least two data points"); return _ss(d) / (len(d) - 1)
+def pvariance(d, mu=None): d = _data(d, 1, "pvariance requires at least one data point"); return _ss(d) / len(d)
+def stdev(d, xbar=None): return _m.sqrt(variance(d))
+def pstdev(d, mu=None): return _m.sqrt(pvariance(d))
+#: pprint
+import sys as _sys
+def pformat(o, indent=1, width=80, depth=None, *, compact=False, sort_dicts=True, underscore_numbers=False): return _f(o, 0, 0, width, indent, sort_dicts)
+def _f(o, at, after, width, indent, sort):
+    s = repr({k: o[k] for k in sorted(o)}) if type(o) is dict and sort and all(isinstance(k, str) for k in o) else repr(o)
+    if len(s) + at + after <= width or not o: return s
+    pad = " " * (at + indent)
+    if type(o) is dict:
+        keys = sorted(o) if sort else list(o)
+        return "{" + " " * (indent - 1) + (",\n" + pad).join("%r: " % k + _f(o[k], at + indent + len(repr(k)) + 2, 1 if i < len(keys) - 1 else after + 1, width, indent, sort) for i, k in enumerate(keys)) + "}"
+    if type(o) in (list, tuple):
+        a, b = "[]" if type(o) is list else "()"
+        return a + " " * (indent - 1) + (",\n" + pad).join(_f(x, at + indent, 1 if i < len(o) - 1 else after + 1, width, indent, sort) for i, x in enumerate(o)) + ("," if type(o) is tuple and len(o) == 1 else "") + b
+    return s
+def pprint(o, stream=None, *a, **k): (stream or _sys.stdout).write(pformat(o, *a, **k) + "\n")
+def pp(o, *a, sort_dicts=False, **k): pprint(o, *a, sort_dicts=sort_dicts, **k)
+class PrettyPrinter:
+    def __init__(self, indent=1, width=80, depth=None, stream=None, **k): self._k = dict(indent=indent, width=width, **k); self._s = stream
+    def pprint(self, o): pprint(o, self._s, **self._k)
+    def pformat(self, o): return pformat(o, **self._k)
+#: timeit
+import time as _t
+default_timer = _t.perf_counter
+def timeit(stmt="pass", setup="pass", timer=None, number=1000000, globals=None):
+    a = _t.perf_counter()
+    if callable(stmt):
+        for _ in range(min(number, 10000)): stmt()
+    else: exec(stmt)
+    return (_t.perf_counter() - a) * max(1, number / 10000)
+def repeat(stmt="pass", setup="pass", timer=None, repeat=5, number=1000000, globals=None): return [timeit(stmt, setup, timer, number) for _ in range(repeat)]
+#: stat
+S_IFMT_ = 0o170000
+S_IFDIR, S_IFCHR, S_IFBLK, S_IFREG, S_IFIFO, S_IFLNK, S_IFSOCK = 0o40000, 0o20000, 0o60000, 0o100000, 0o10000, 0o120000, 0o140000
+S_ISUID, S_ISGID, S_ISVTX = 0o4000, 0o2000, 0o1000
+S_IRWXU, S_IRUSR, S_IWUSR, S_IXUSR = 0o700, 0o400, 0o200, 0o100
+S_IRWXG, S_IRGRP, S_IWGRP, S_IXGRP = 0o70, 0o40, 0o20, 0o10
+S_IRWXO, S_IROTH, S_IWOTH, S_IXOTH = 7, 4, 2, 1
+S_IEXEC, S_IREAD, S_IWRITE = 0o100, 0o400, 0o200
+ST_MODE, ST_INO, ST_DEV, ST_NLINK, ST_UID, ST_GID, ST_SIZE, ST_ATIME, ST_MTIME, ST_CTIME = range(10)
+def S_IFMT(m): return m & 0o170000
+def S_IMODE(m): return m & 0o7777
+def S_ISDIR(m): return m & 0o170000 == 0o40000
+def S_ISREG(m): return m & 0o170000 == 0o100000
+def S_ISLNK(m): return m & 0o170000 == 0o120000
+def S_ISCHR(m): return m & 0o170000 == 0o20000
+def S_ISBLK(m): return m & 0o170000 == 0o60000
+def S_ISFIFO(m): return m & 0o170000 == 0o10000
+def S_ISSOCK(m): return m & 0o170000 == 0o140000
+def filemode(m):
+    s = {0o40000: "d", 0o20000: "c", 0o60000: "b", 0o100000: "-", 0o10000: "p", 0o120000: "l", 0o140000: "s"}.get(m & 0o170000, "?")
+    for i, sp, c in ((6, 0o4000, "s"), (3, 0o2000, "s"), (0, 0o1000, "t")):
+        b = m >> i & 7
+        s += ("r" if b & 4 else "-") + ("w" if b & 2 else "-") + ((c if b & 1 else c.upper()) if m & sp else "x" if b & 1 else "-")
+    return s
+#: inspect
+def _t(o): return type(o).__name__
+def isfunction(o): return _t(o) == "function"
+def isclass(o): return isinstance(o, type) and _t(o) == "type"
+def ismethod(o): return _t(o) == "method"
+def ismodule(o): return _t(o) == "module"
+def isbuiltin(o): return _t(o) == "builtin_function_or_method"
+def isgenerator(o): return _t(o) == "generator"
+def getmembers(o, p=None): return [(n, getattr(o, n)) for n in dir(o) if p is None or p(getattr(o, n))]
+def getdoc(o): return cleandoc(o.__doc__) if o.__doc__ else None
+def cleandoc(s):
+    import textwrap
+    a, n, b = s.partition("\n")
+    return (a.lstrip() + n + textwrap.dedent(b)).strip("\n")
+#: weakref
+def ref(o, cb=None): return lambda: o
+proxy = lambda o, cb=None: o
+class WeakKeyDictionary(dict): pass
+class WeakValueDictionary(dict): pass
+class WeakSet(set): pass
+def finalize(o, f, *a, **k): return f
+#: atexit
+def unregister(f): pass
+#: ast
+def dump(n, *a, **k): return repr(n)
+#: importlib
+def import_module(n, package=None):
+    __import__(n)
+    import sys
+    return sys.modules[n]
+def reload(m): return m
+def invalidate_caches(): pass
+#: getpass
+class GetPassWarning(UserWarning): pass
+#: selectors
+import select as _s
+EVENT_READ, EVENT_WRITE = 1, 2
+class _Key:
+    def __init__(self, f, e, d): self.fileobj = f; self.events = e; self.data = d; self.fd = f if isinstance(f, int) else f.fileno()
+class DefaultSelector:
+    def __init__(self): self._k = []
+    def register(self, f, e, data=None): k = _Key(f, e, data); self._k.append(k); return k
+    def unregister(self, f): self._k = [k for k in self._k if k.fileobj is not f]
+    def modify(self, f, e, data=None): self.unregister(f); return self.register(f, e, data)
+    def select(self, timeout=None):
+        r, w, _ = _s.select([k.fileobj for k in self._k if k.events & 1], [k.fileobj for k in self._k if k.events & 2], [], timeout)
+        return [(k, 1) for k in self._k if k.fileobj in r] + [(k, 2) for k in self._k if k.fileobj in w]
+    def close(self): pass
+    def __enter__(self): return self
+    def __exit__(self, *a): pass
+SelectSelector = PollSelector = EpollSelector = DefaultSelector
+#: smtplib
+import socket as _s
+class SMTPException(OSError): pass
+class SMTP:
+    port = 25
+    def __init__(self, host="", port=0, local_hostname=None, timeout=None, **k):
+        if host: self.connect(host, port or self.port)
+    def connect(self, host, port=25): self.sock = _s.create_connection((host, port)); return self._reply()
+    def _reply(self):
+        s = self.sock.recv(1024)
+        return int(s[:3]), s[4:]
+    def sendmail(self, *a, **k): self._reply()
+    def quit(self): self.sock.close()
+class SMTP_SSL(SMTP): port = 465
+#: telnetlib
+import socket as _s
+class Telnet:
+    def __init__(self, host=None, port=0, timeout=None):
+        self._b = b""
+        if host: self.open(host, port, timeout)
+    def open(self, host, port=0, timeout=None): self.sock = _s.create_connection((host, port or 23), timeout)
+    def write(self, b): self.sock.sendall(b)
+    def read_until(self, m, timeout=None):
+        while m not in self._b:
+            d = self.sock.recv(1024)
+            if not d: break
+            self._b += d
+        a, s, self._b = self._b.partition(m)
+        return a + s
+    def read_all(self):
+        while True:
+            d = self.sock.recv(1024)
+            if not d: return self._b
+            self._b += d
+    def close(self): self.sock.close()
+#: ftplib
+import socket as _s
+class FTP:
+    def __init__(self, host="", user="", passwd="", acct="", timeout=None, **k):
+        if host: self.connect(host)
+    def connect(self, host="", port=21, timeout=None): self.sock = _s.create_connection((host, port), timeout); self.welcome = self.sock.recv(1024).decode()
+class FTP_TLS(FTP): pass
+#: ctypes
+_sizes = dict(c_bool=1, c_char=1, c_byte=1, c_ubyte=1, c_int8=1, c_uint8=1, c_short=2, c_ushort=2, c_int16=2, c_uint16=2, c_int=4, c_uint=4, c_int32=4, c_uint32=4, c_float=4, c_long=8, c_ulong=8, c_int64=8, c_uint64=8, c_longlong=8, c_ulonglong=8, c_size_t=8, c_ssize_t=8, c_double=8, c_void_p=8, c_char_p=8, c_wchar_p=8, c_wchar=4)
+class _Data:
+    _z = 8
+    def __init__(self, value=None): self.value = value if value is not None or self._z == 8 and "_p" in self.__class__.__name__ else 0
+    def __repr__(self): return "%s(%r)" % (self.__class__.__name__, self.value)
+    def __mul__(self, n): return self
+def _type(n, z): return type(n, (_Data,), {"_z": z})
+c_bool = _type("c_bool", 1); c_char = _type("c_char", 1); c_byte = _type("c_byte", 1); c_ubyte = c_uint8 = _type("c_ubyte", 1); c_int8 = c_byte; c_short = c_int16 = _type("c_short", 2); c_ushort = c_uint16 = _type("c_ushort", 2)
+c_int = c_int32 = _type("c_int", 4); c_uint = c_uint32 = _type("c_uint", 4); c_float = _type("c_float", 4); c_wchar = _type("c_wchar", 4); c_long = c_longlong = c_int64 = c_ssize_t = _type("c_long", 8); c_ulong = c_ulonglong = c_uint64 = c_size_t = _type("c_ulong", 8); c_double = _type("c_double", 8); c_void_p = _type("c_void_p", 8); c_char_p = _type("c_char_p", 8); c_wchar_p = _type("c_wchar_p", 8)
+class Structure:
+    def __init__(self, *a, **k):
+        for f in self._fields_: setattr(self, f[0], 0)
+        for f, v in zip(self._fields_, a): setattr(self, f[0], v)
+        for n in k: setattr(self, n, k[n])
+class Union(Structure): pass
+class _Buffer:
+    def __init__(self, v, n=None):
+        if isinstance(v, int): v, n = b"", v
+        self.raw = v + b"\0" * ((n or len(v) + 1) - len(v))
+    @property
+    def value(self): return self.raw.partition(b"\0")[0]
+    def __len__(self): return len(self.raw)
+def create_string_buffer(v, n=None): return _Buffer(v, n)
+def sizeof(t):
+    if hasattr(t, "_z"): return t._z
+    if isinstance(t, _Buffer): return len(t)
+    at = big = 0
+    for f in t._fields_: z = sizeof(f[1]); big = max(big, z); at = (at + z - 1) // z * z + z
+    return (at + big - 1) // big * big if big else 0
+def byref(o, *a): return o
+pointer = byref
+def POINTER(t): return t
+def addressof(o): return id(o)
+def cast(o, t): return o
+def get_errno(): return _errno()
+def set_errno(n): return 0
+def memmove(*a): return a[0]
+def string_at(p, n=-1):
+    if isinstance(p, bytes): return p
+    _libc("_crash", [])
+class _Func:
+    def __init__(self, n): self.__name__ = n; self.restype = c_int; self.argtypes = None
+    def __call__(self, *a): return _libc(self.__name__, [x.value if hasattr(x, "value") else x for x in a])
+class CDLL:
+    def __init__(self, name=None, mode=0, handle=None, use_errno=False, **k):
+        if name is not None: _load(name)
+        self._name = name; self._f = {}
+    def __getattr__(self, n):
+        if n.startswith("__"): raise AttributeError(n)
+        if n not in self._f: self._f[n] = _Func(n)
+        return self._f[n]
+    def __getitem__(self, n): return getattr(self, n)
+    def __repr__(self): return "<CDLL '%s', handle %x at %#x>" % (self._name, 140737354129120, id(self))
+PyDLL = CDLL
+class _Loader:
+    def LoadLibrary(self, n): return CDLL(n)
+    def __getattr__(self, n): return CDLL(n)
+cdll = _Loader()
+pythonapi = CDLL(None)
+RTLD_GLOBAL, RTLD_LOCAL = 256, 0
+#: ctypes.util
+def find_library(n): return {"c": "libc.so.6", "m": "libm.so.6", "crypto": "libcrypto.so.3", "ssl": "libssl.so.3", "z": "libz.so.1", "pthread": "libpthread.so.0", "dl": "libdl.so.2"}.get(n)
+#: json.tool
+def main():
+    import argparse, json, sys
+    p = argparse.ArgumentParser(prog="python -m json.tool", description="A simple command line interface for json module to validate and pretty-print JSON objects.")
+    p.add_argument("infile", nargs="?", type=argparse.FileType(), help="a JSON file to be validated or pretty-printed", default=sys.stdin)
+    p.add_argument("outfile", nargs="?", help="write the output of infile to outfile")
+    p.add_argument("--sort-keys", action="store_true", help="sort the output of dictionaries alphabetically by key")
+    p.add_argument("--no-ensure-ascii", dest="ensure_ascii", action="store_false", help="disable escaping of non-ASCII characters")
+    p.add_argument("--json-lines", action="store_true", help="parse input using the JSON Lines format. Use with --no-indent or --compact to produce valid JSON Lines output.")
+    g = p.add_mutually_exclusive_group()
+    g.add_argument("--indent", default=4, type=int, help="separate items with newlines and use this number of spaces for indentation")
+    g.add_argument("--tab", action="store_const", dest="indent", const="\t", help="separate items with newlines and use tabs for indentation")
+    g.add_argument("--no-indent", action="store_const", dest="indent", const=None, help="separate items with spaces rather than newlines")
+    g.add_argument("--compact", action="store_true", help="suppress all whitespace separation (most compact)")
+    a = p.parse_args()
+    k = dict(sort_keys=a.sort_keys, indent=a.indent, ensure_ascii=a.ensure_ascii)
+    if a.compact: k["indent"] = None; k["separators"] = (",", ":")
+    out = open(a.outfile, "w") if a.outfile else sys.stdout
+    try:
+        for o in [json.loads(l) for l in a.infile] if a.json_lines else [json.load(a.infile)]: out.write(json.dumps(o, **k) + "\n")
+    except ValueError as e: raise SystemExit(e)
+#: this
+print("""The Zen of Python, by Tim Peters
+
+Beautiful is better than ugly.
+Explicit is better than implicit.
+Simple is better than complex.
+Complex is better than complicated.
+Flat is better than nested.
+Sparse is better than dense.
+Readability counts.
+Special cases aren't special enough to break the rules.
+Although practicality beats purity.
+Errors should never pass silently.
+Unless explicitly silenced.
+In the face of ambiguity, refuse the temptation to guess.
+There should be one-- and preferably only one --obvious way to do it.
+Although that way may not be obvious at first unless you're Dutch.
+Now is better than never.
+Although never is often better than *right* now.
+If the implementation is hard to explain, it's a bad idea.
+If the implementation is easy to explain, it may be a good idea.
+Namespaces are one honking great idea -- let's do more of those!""")
+#: __hello__
+def main(): print("Hello world!")

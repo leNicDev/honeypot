@@ -1,0 +1,59 @@
+# The honeypot in Docker: see DOCKER.md.
+name: honeypot
+
+x-service: &service
+  image: ghcr.io/lenicdev/honeypot:latest
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    options: {max-size: 10m, max-file: "3"}
+
+services:
+  honeypot:
+    <<: *service
+    # The honeypot answers connections and never opens any. The kernel enforces
+    # this: connect, sendto and the like are not in the list.
+    security_opt: ["no-new-privileges:true", "seccomp:./seccomp.json"]
+    ports: ["${PORT:-2222}:2222"]
+    volumes:
+      - ./honeypot.toml:/etc/honeypot/honeypot.toml:ro
+      - data:/var/lib/honeypot/data
+    # Must be about 2500m more than max_files_mb in honeypot.toml.
+    mem_limit: 3600m
+    memswap_limit: 3600m
+    pids_limit: 200
+    ulimits: {nofile: 8192}
+    networks:
+      inside:
+        ipv4_address: ${ADDRESS:-10.132.0.14}
+
+  # Sends the events to the log server: docker compose --profile shipper up -d
+  shipper:
+    <<: *service
+    profiles: [shipper]
+    entrypoint: [/usr/local/bin/honeypot-shipper]
+    command: [-server, "${LOG_SERVER:-missing-in-.env}", -cert, /etc/shipper/shipper.crt, -password, /etc/shipper/shipper.password,
+              -events, /var/lib/honeypot/data/events, -state, /var/lib/honeypot-shipper/state]
+    volumes:
+      - ./for-sensor:/etc/shipper:ro
+      - data:/var/lib/honeypot/data:ro
+      - shipper:/var/lib/honeypot-shipper
+    mem_limit: 200m
+    networks: [outside]
+
+networks:
+  # Attackers see this address, as they would on a server at a cloud provider.
+  # One that Docker chooses would tell them about Docker.
+  inside:
+    driver_opts:
+      # A second barrier on Linux: only answers find their way back.
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+    ipam:
+      config: [{subnet: "${SUBNET:-10.132.0.0/24}"}]
+  outside:
+
+volumes:
+  data:
+  shipper:

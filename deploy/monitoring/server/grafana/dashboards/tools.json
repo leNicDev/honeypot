@@ -1,0 +1,630 @@
+{
+ "uid": "honeypot-tools",
+ "title": "5 Attack tools",
+ "description": "Which programs attack, whatever address they use",
+ "tags": [
+  "honeypot"
+ ],
+ "timezone": "browser",
+ "schemaVersion": 41,
+ "editable": false,
+ "graphTooltip": 1,
+ "refresh": "",
+ "time": {
+  "from": "now-7d",
+  "to": "now"
+ },
+ "panels": [
+  {
+   "type": "stat",
+   "title": "Fingerprints",
+   "description": "Different HASSH values",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "count(sum by (hassh) (count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"ssh.client\"} | json hassh=\"honeypot.ssh.hassh\", client=\"honeypot.ssh.client_version\" | hassh!=\"\" [$__range])))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "none",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "0",
+     "unit": "locale",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "id": 1,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 8,
+    "h": 4
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Client versions",
+   "description": "What the programs call themselves",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "count(sum by (client) (count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"ssh.client\"} | json hassh=\"honeypot.ssh.hassh\", client=\"honeypot.ssh.client_version\" | client!=\"\" [$__range])))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "none",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "0",
+     "unit": "locale",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "id": 2,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 0,
+    "w": 8,
+    "h": 4
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Not SSH",
+   "description": "Clients that spoke another protocol",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "sum(count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"ssh.client\"} | json banner=\"honeypot.ssh.invalid_banner\" | banner!=\"\" [$__range]))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "none",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "0",
+     "unit": "locale",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "id": 3,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 0,
+    "w": 8,
+    "h": 4
+   }
+  },
+  {
+   "type": "text",
+   "title": "",
+   "transparent": true,
+   "options": {
+    "mode": "markdown",
+    "content": "A **fingerprint** (HASSH) follows from the algorithms that a program offers. The same one from many addresses usually means one tool, often one botnet."
+   },
+   "id": 4,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 4,
+    "w": 24,
+    "h": 2
+   }
+  },
+  {
+   "type": "table",
+   "title": "Addresses for each fingerprint",
+   "description": "How many addresses use the same program",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "topk(20, count by (hassh) (sum by (hassh, ip) (count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"ssh.client\"} | json hassh=\"honeypot.ssh.hassh\", client=\"honeypot.ssh.client_version\" | hassh!=`` [$__range]))))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "sortBy": [
+     {
+      "displayName": "Addresses",
+      "desc": true
+     }
+    ]
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "auto",
+      "inspect": true,
+      "filterable": false
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Addresses"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 170
+       },
+       {
+        "id": "unit",
+        "value": "locale"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "text"
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       },
+       {
+        "id": "min",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "transformations": [
+    {
+     "id": "labelsToFields",
+     "options": {
+      "mode": "columns"
+     }
+    },
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "hassh": 0,
+       "Value #A": 1,
+       "Value": 2
+      },
+      "renameByName": {
+       "hassh": "Fingerprint",
+       "Value #A": "Addresses",
+       "Value": "Addresses"
+      }
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Addresses",
+        "desc": true
+       }
+      ]
+     }
+    }
+   ],
+   "id": 5,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 6,
+    "w": 10,
+    "h": 12
+   }
+  },
+  {
+   "type": "table",
+   "title": "Connections for each program",
+   "description": "",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "topk(20, sum by (hassh, client) (count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"ssh.client\"} | json hassh=\"honeypot.ssh.hassh\", client=\"honeypot.ssh.client_version\" | hassh!=\"\" [$__range])))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "sortBy": [
+     {
+      "displayName": "Connections",
+      "desc": true
+     }
+    ]
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "auto",
+      "inspect": true,
+      "filterable": false
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Connections"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 170
+       },
+       {
+        "id": "unit",
+        "value": "locale"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "text"
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       },
+       {
+        "id": "min",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Fingerprint"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 290
+       }
+      ]
+     }
+    ]
+   },
+   "transformations": [
+    {
+     "id": "labelsToFields",
+     "options": {
+      "mode": "columns"
+     }
+    },
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "client": 0,
+       "hassh": 1,
+       "Value #A": 2,
+       "Value": 3
+      },
+      "renameByName": {
+       "client": "Client version",
+       "hassh": "Fingerprint",
+       "Value #A": "Connections",
+       "Value": "Connections"
+      }
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Connections",
+        "desc": true
+       }
+      ]
+     }
+    }
+   ],
+   "id": 6,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 10,
+    "y": 6,
+    "w": 14,
+    "h": 12
+   }
+  },
+  {
+   "type": "table",
+   "title": "Sent something other than SSH",
+   "description": "Often web requests or scanners",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "topk(20, sum by (banner) (count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"ssh.client\"} | json banner=\"honeypot.ssh.invalid_banner\" | banner!=\"\" [$__range])))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "sortBy": [
+     {
+      "displayName": "Times",
+      "desc": true
+     }
+    ]
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "auto",
+      "inspect": true,
+      "filterable": false
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Times"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 170
+       },
+       {
+        "id": "unit",
+        "value": "locale"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "text"
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       },
+       {
+        "id": "min",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "transformations": [
+    {
+     "id": "labelsToFields",
+     "options": {
+      "mode": "columns"
+     }
+    },
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "banner": 0,
+       "Value #A": 1,
+       "Value": 2
+      },
+      "renameByName": {
+       "banner": "First line",
+       "Value #A": "Times",
+       "Value": "Times"
+      }
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Times",
+        "desc": true
+       }
+      ]
+     }
+    }
+   ],
+   "id": 7,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 18,
+    "w": 24,
+    "h": 9
+   }
+  }
+ ],
+ "templating": {
+  "list": [
+   {
+    "name": "sensor",
+    "label": "Honeypot",
+    "type": "query",
+    "datasource": {
+     "type": "loki",
+     "uid": "honeypot-loki"
+    },
+    "query": {
+     "label": "sensor",
+     "stream": "{job=\"honeypot\"}",
+     "type": 1,
+     "refId": "v"
+    },
+    "definition": "",
+    "includeAll": true,
+    "allValue": ".+",
+    "multi": true,
+    "refresh": 2,
+    "sort": 1,
+    "current": {
+     "text": [
+      "All"
+     ],
+     "value": [
+      "$__all"
+     ]
+    }
+   }
+  ]
+ },
+ "links": [
+  {
+   "type": "dashboards",
+   "tags": [
+    "honeypot"
+   ],
+   "title": "Dashboards",
+   "asDropdown": false,
+   "includeVars": false,
+   "keepTime": true,
+   "icon": "external link"
+  }
+ ]
+}

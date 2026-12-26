@@ -1,0 +1,26 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:8443 {
+	tls /etc/gate/server.crt /etc/gate/server.key
+	request_body {
+		max_size 20MB
+	}
+
+	@push {
+		method POST
+		path /loki/api/v1/push
+	}
+	handle @push {
+		basic_auth {
+			import /etc/gate/users
+		}
+		reverse_proxy enrich:3500
+	}
+	handle {
+		respond 404
+	}
+}

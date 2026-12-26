@@ -1,0 +1,555 @@
+{
+ "uid": "honeypot-attacker",
+ "title": "4 One attacker",
+ "description": "Everything from one address or session, in order",
+ "tags": [
+  "honeypot"
+ ],
+ "timezone": "browser",
+ "schemaVersion": 41,
+ "editable": false,
+ "graphTooltip": 1,
+ "refresh": "",
+ "time": {
+  "from": "now-7d",
+  "to": "now"
+ },
+ "panels": [
+  {
+   "type": "text",
+   "title": "",
+   "transparent": true,
+   "options": {
+    "mode": "markdown",
+    "content": "Enter an **address** or a **session** above, or click one in another dashboard. `.+` stands for all."
+   },
+   "id": 1,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 2
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Connections",
+   "description": "",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "sum(count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"connection.open\"} | ip=~\"$ip\" | session=~\"$session\" [$__range]))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "none",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "0",
+     "unit": "locale",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "id": 2,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 2,
+    "w": 6,
+    "h": 4
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Login attempts",
+   "description": "",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "sum(count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"auth.attempt\"} | ip=~\"$ip\" | session=~\"$session\" [$__range]))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "none",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "0",
+     "unit": "locale",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "id": 3,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 6,
+    "y": 2,
+    "w": 6,
+    "h": 4
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Commands",
+   "description": "",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "sum(count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"command.input\"} | ip=~\"$ip\" | session=~\"$session\" [$__range]))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "none",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "0",
+     "unit": "locale",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "id": 4,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 2,
+    "w": 6,
+    "h": 4
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Downloads tried",
+   "description": "",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "sum(count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"file.download\"} | ip=~\"$ip\" | session=~\"$session\" [$__range]))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "none",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "0",
+     "unit": "locale",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "id": 5,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 18,
+    "y": 2,
+    "w": 6,
+    "h": 4
+   }
+  },
+  {
+   "type": "logs",
+   "title": "What happened",
+   "description": "The first 2000 events of the time range",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "{job=\"honeypot\", sensor=~\"$sensor\"} | ip=~\"$ip\" | session=~\"$session\" | json user=\"user.name\", password=\"honeypot.auth.password\", outcome=\"event.outcome\", command=\"process.command_line\", url=\"url.original\", path=\"file.path\", sha256=\"file.hash.sha256\", host=\"honeypot.forward.host\", port=\"honeypot.forward.port\", client=\"honeypot.ssh.client_version\", key=\"honeypot.auth.key_fingerprint\" | line_format `{{if eq .action \"command.input\"}}$ {{.command}}{{else if eq .action \"auth.attempt\"}}login {{.outcome}}: {{.user}} / {{if .key}}{{.key}}{{else}}{{.password}}{{end}}{{else if eq .action \"file.download\"}}download: {{.url}}{{else if eq .action \"file.upload\"}}upload: {{.path}} {{.sha256}}{{else if eq .action \"connection.forward\"}}forward to {{.host}}:{{.port}}{{else if eq .action \"ssh.client\"}}client: {{.client}}{{else if eq .action \"connection.open\"}}--- connected from {{.ip}} ({{.country}}, {{.network}}), session {{.session}}{{else if eq .action \"connection.close\"}}--- disconnected{{else}}{{.action}}{{end}}`",
+     "queryType": "range",
+     "maxLines": 2000,
+     "direction": "forward"
+    }
+   ],
+   "options": {
+    "showTime": true,
+    "wrapLogMessage": true,
+    "sortOrder": "Ascending",
+    "enableLogDetails": true,
+    "dedupStrategy": "none",
+    "showLabels": false,
+    "showCommonLabels": false,
+    "prettifyLogMessage": false
+   },
+   "id": 6,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 6,
+    "w": 24,
+    "h": 17
+   }
+  },
+  {
+   "type": "table",
+   "title": "Sessions",
+   "description": "The more events, the more there is to read",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "topk(50, sum by (session, ip, country, network) (count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action!=\"sensor.start\"} | ip=~\"$ip\" | session=~\"$session\" [$__range])))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "sortBy": [
+     {
+      "displayName": "Events",
+      "desc": true
+     }
+    ]
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "auto",
+      "inspect": true,
+      "filterable": false
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Events"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 170
+       },
+       {
+        "id": "unit",
+        "value": "locale"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "text"
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       },
+       {
+        "id": "min",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Session"
+      },
+      "properties": [
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "What happened in this session",
+          "url": "/d/honeypot-attacker/?var-session=${__data.fields.Session}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Address"
+      },
+      "properties": [
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Everything from this address",
+          "url": "/d/honeypot-attacker/?var-ip=${__data.fields.Address}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Session"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 170
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Address"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 150
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Country"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 150
+       }
+      ]
+     }
+    ]
+   },
+   "transformations": [
+    {
+     "id": "labelsToFields",
+     "options": {
+      "mode": "columns"
+     }
+    },
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "session": 0,
+       "ip": 1,
+       "country": 2,
+       "network": 3,
+       "Value #A": 4,
+       "Value": 5
+      },
+      "renameByName": {
+       "session": "Session",
+       "ip": "Address",
+       "country": "Country",
+       "network": "Network",
+       "Value #A": "Events",
+       "Value": "Events"
+      }
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Events",
+        "desc": true
+       }
+      ]
+     }
+    }
+   ],
+   "id": 7,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 23,
+    "w": 24,
+    "h": 10
+   }
+  }
+ ],
+ "templating": {
+  "list": [
+   {
+    "name": "sensor",
+    "label": "Honeypot",
+    "type": "query",
+    "datasource": {
+     "type": "loki",
+     "uid": "honeypot-loki"
+    },
+    "query": {
+     "label": "sensor",
+     "stream": "{job=\"honeypot\"}",
+     "type": 1,
+     "refId": "v"
+    },
+    "definition": "",
+    "includeAll": true,
+    "allValue": ".+",
+    "multi": true,
+    "refresh": 2,
+    "sort": 1,
+    "current": {
+     "text": [
+      "All"
+     ],
+     "value": [
+      "$__all"
+     ]
+    }
+   },
+   {
+    "name": "ip",
+    "label": "Address",
+    "type": "textbox",
+    "query": ".+",
+    "current": {
+     "text": ".+",
+     "value": ".+"
+    },
+    "options": [
+     {
+      "text": ".+",
+      "value": ".+",
+      "selected": true
+     }
+    ]
+   },
+   {
+    "name": "session",
+    "label": "Session",
+    "type": "textbox",
+    "query": ".+",
+    "current": {
+     "text": ".+",
+     "value": ".+"
+    },
+    "options": [
+     {
+      "text": ".+",
+      "value": ".+",
+      "selected": true
+     }
+    ]
+   }
+  ]
+ },
+ "links": [
+  {
+   "type": "dashboards",
+   "tags": [
+    "honeypot"
+   ],
+   "title": "Dashboards",
+   "asDropdown": false,
+   "includeVars": false,
+   "keepTime": true,
+   "icon": "external link"
+  }
+ ]
+}

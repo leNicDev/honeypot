@@ -1,0 +1,27 @@
+hi from base64
+zipped
+b'aGVsbG8=' hello b'617A' b'ME======'
+0cc175b9c0f1b6a831c399e269772661 2d711642
+da23614e02469a0d7c7bd1bdab5c9c474b1904dc b'\xda#'
+{"a": [1, 2.5, null, true], "b": "x\"\n\u00e9"} {'a': [1, {'b': None}], 'c': 1.5}
+{
+  "a": [
+    1,
+    2
+  ],
+  "b": {},
+  "c": {
+    "d": 1
+  }
+}
+4.0 3.141592653589793 2 3 2432902008176640000 6 2.302585
+['1', '22'] b-a d-c ('me', 'host') None ['a', 'b', 'c'] [('a', 'b'), ('a', 'b')]
+42 42 1 (1, 3)
+abcdefghijklmnopqrstuvwxyz 0123456789 b'6162' b'ab' b'hi' 6869 hello
+a%20b/c%26d a b a/b b'AB' b'\x00\x00\x00' 97 b'abc' [97, 98] b'\xc3\xa9' é
+b'\x00\x05' 256 8 little / posix
+True True True 9223372036854775807 True 3 3
+tbdubs b'tbdubs'
+[('a', 1), ('b', 2), ('c', 0)] [('c', 0), ('a', 1), ('b', 2)] {'b': 2, 'a': 1, 'c': 0} ('b', 2)
+[2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47] 328
+111

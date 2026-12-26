@@ -1,0 +1,4 @@
+/.env
+/secrets/
+/for-sensor/
+/geoip/

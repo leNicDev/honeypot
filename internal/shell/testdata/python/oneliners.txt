@@ -1,0 +1,272 @@
+$ print('a'); 1/0
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ZeroDivisionError: division by zero
+a
+=1
+$ import os; print('a'); os.system('echo b')
+b
+a
+=0
+$ import subprocess; print(subprocess.check_output(['echo','x']), subprocess.getoutput('echo y; false'), subprocess.call('exit 3', shell=True))
+b'x\n' y 3
+=0
+$ import subprocess; print(subprocess.run('echo out; echo err >&2; exit 2', shell=True, capture_output=True, text=True))
+CompletedProcess(args='echo out; echo err >&2; exit 2', returncode=2, stdout='out\n', stderr='err\n')
+=0
+$ import subprocess; subprocess.check_call(['false'])
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "/usr/lib/python3.12/subprocess.py", line 413, in check_call
+    raise CalledProcessError(retcode, cmd)
+subprocess.CalledProcessError: Command '['false']' returned non-zero exit status 1.
+=1
+$ import subprocess; subprocess.run(['nosuchprogram'])
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "/usr/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+    raise child_exception_type(errno_num, err_msg, err_filename)
+FileNotFoundError: [Errno 2] No such file or directory: 'nosuchprogram'
+=1
+$ def f(): g()
+=0
+$ print("a"
+  File "<string>", line 1
+    print("a"
+         ^
+SyntaxError: '(' was never closed
+=1
+$ print 'hello'
+  File "<string>", line 1
+    print 'hello'
+    ^^^^^^^^^^^^^
+SyntaxError: Missing parentheses in call to 'print'. Did you mean print(...)?
+=1
+$ foo()
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+NameError: name 'foo' is not defined
+=1
+$ import nosuch
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ModuleNotFoundError: No module named 'nosuch'
+=1
+$ import sys; sys.exit('bye')
+bye
+=1
+$ import sys; sys.exit(3)
+=3
+$ raise SystemExit
+=0
+$ raise ValueError
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ValueError
+=1
+$ raise ValueError('x', 1)
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ValueError: ('x', 1)
+=1
+$ def f(n): return f(n+1)
+=0
+$ print(2**20000)
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ValueError: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit
+=1
+$ print(len(str(2**5000)))
+1506
+=0
+$ open('/nonexistent/x')
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+FileNotFoundError: [Errno 2] No such file or directory: '/nonexistent/x'
+=1
+$ import os; os.listdir('/nonexistent')
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+FileNotFoundError: [Errno 2] No such file or directory: '/nonexistent'
+=1
+$ import json; json.loads('{')
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "/usr/lib/python3.12/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 353, in raw_decode
+    obj, end = self.scan_once(s, idx)
+               ^^^^^^^^^^^^^^^^^^^^^^
+json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+=1
+$ {}['a']
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+KeyError: 'a'
+=1
+$ assert 1 == 2, 'msg'
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+AssertionError: msg
+=1
+$ import socket; print(socket.inet_aton('1.2.3.4'))
+b'\x01\x02\x03\x04'
+=0
+$ print("%d" % "x")
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+TypeError: %d format: a real number is required, not str
+=1
+$ print("%s %s" % ("a",))
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+TypeError: not enough arguments for format string
+=1
+$ '{} {}'.format(1)
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+IndexError: Replacement index 1 out of range for positional args tuple
+=1
+$ int('abc')
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ValueError: invalid literal for int() with base 10: 'abc'
+=1
+$ [1,2][5]
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+IndexError: list index out of range
+=1
+$ 'a' + 5
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+TypeError: can only concatenate str (not "int") to str
+=1
+$ 5 + 'a'
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+TypeError: unsupported operand type(s) for +: 'int' and 'str'
+=1
+$ None.x
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+AttributeError: 'NoneType' object has no attribute 'x'
+=1
+$ print(undefined)
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+NameError: name 'undefined' is not defined
+=1
+$ x = [1,2,3]; print(x[::0])
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ValueError: slice step cannot be zero
+=1
+$ import sys; print(sys.version_info[:2] > (3, 8)); sys.stderr.write('e\n'); sys.stdout.write('o\n')
+e
+True
+o
+=0
+$ for i in range(3): print(i)
+0
+1
+2
+=0
+$ if 1: print('a')
+a
+=0
+$ import os; print(os.popen('echo hi').read())
+hi
+
+=0
+$ a = 5; a()
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+TypeError: 'int' object is not callable
+=1
+$ f = lambda x: x; f()
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+TypeError: <lambda>() missing 1 required positional argument: 'x'
+=1
+$ def f(a, b): pass
+=0
+$ import time; time.sleep(-1)
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ValueError: sleep length must be non-negative
+=1
+$ print({[]: 1})
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+TypeError: unhashable type: 'list'
+=1
+$ import base64; base64.b64decode('abc')
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "/usr/lib/python3.12/base64.py", line 88, in b64decode
+    return binascii.a2b_base64(s, strict_mode=validate)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+binascii.Error: Incorrect padding
+=1
+$ b'a' + 'b'
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+TypeError: can't concat str to bytes
+=1
+$ 'a'.decode()
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+AttributeError: 'str' object has no attribute 'decode'. Did you mean: 'encode'?
+=1
+$ import os; print(os.path.abspath('.') == os.getcwd(), os.getuid(), os.sep)
+True 0 /
+=0
+$ print(sorted([1,'a']))
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+TypeError: '<' not supported between instances of 'str' and 'int'
+=1
+$ x = 5; del x; print(x)
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+NameError: name 'x' is not defined
+=1
+$ 1 if
+  File "<string>", line 1
+    1 if
+        ^
+SyntaxError: invalid syntax
+=1
+$   print(1)
+  File "<string>", line 1
+    print(1)
+IndentationError: unexpected indent
+=1
+$ import os, sys; print(type(os), type(sys.stdout.write), print, len, type(print), int, type(None), type(type))
+<class 'module'> <class 'builtin_function_or_method'> <built-in function print> <built-in function len> <class 'builtin_function_or_method'> <class 'int'> <class 'NoneType'> <class 'type'>
+=0
+$ print(type(5), [].append is None, object, Exception, ValueError)
+<class 'int'> False <class 'object'> <class 'Exception'> <class 'ValueError'>
+=0
+$ print(repr(ValueError('a')), str(KeyError('a')), OSError(2, 'x'))
+ValueError('a') 'a' [Errno 2] x
+=0
+$ print(hash(5), hash(True), id(5) > 0, "é" * 2, '\u20ac', ascii('é') if 0 else '')
+5 1 True éé € 
+=0
+$ print(1.0, 100000000000000000000.0, 1e15, 123456789012345678, -0.0, 1/3, 1e-7, 3.14e10)
+1.0 1e+20 1000000000000000.0 123456789012345678 -0.0 0.3333333333333333 1e-07 31400000000.0
+=0
+$ print(any(x > 2 for x in [1,2,3]), max([1,5,3]), max(1, 2), min('abc'), sum([0.1]*10), sum([[1],[2]], []))
+True 5 2 a 1.0 [1, 2]
+=0

@@ -1,0 +1,982 @@
+{
+ "uid": "honeypot-logins",
+ "title": "2 Logins",
+ "description": "Which names and passwords are tried",
+ "tags": [
+  "honeypot"
+ ],
+ "timezone": "browser",
+ "schemaVersion": 41,
+ "editable": false,
+ "graphTooltip": 1,
+ "refresh": "",
+ "time": {
+  "from": "now-7d",
+  "to": "now"
+ },
+ "panels": [
+  {
+   "type": "stat",
+   "title": "Login attempts",
+   "description": "Passwords and keys",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "sum(count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"auth.attempt\"} [$__range]))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "none",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "0",
+     "unit": "locale",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "id": 1,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 6,
+    "h": 4
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Different passwords",
+   "description": "",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "count(sum by (password) (count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"auth.attempt\"} | json user=\"user.name\", password=\"honeypot.auth.password\", outcome=\"event.outcome\" | password!=\"\" [$__range])))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "none",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "0",
+     "unit": "locale",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "id": 2,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 6,
+    "y": 0,
+    "w": 6,
+    "h": 4
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Different names",
+   "description": "",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "count(sum by (user) (count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"auth.attempt\"} | json user=\"user.name\", password=\"honeypot.auth.password\", outcome=\"event.outcome\" [$__range])))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "none",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "0",
+     "unit": "locale",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "id": 3,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 6,
+    "h": 4
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Got in",
+   "description": "Attempts with one of the accounts in honeypot.toml",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "sum(count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"auth.attempt\"} | json user=\"user.name\", password=\"honeypot.auth.password\", outcome=\"event.outcome\" | outcome=\"success\" [$__range]))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "none",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "0",
+     "unit": "locale",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "id": 4,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 18,
+    "y": 0,
+    "w": 6,
+    "h": 4
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Attempts over time",
+   "description": "",
+   "interval": "10m",
+   "maxDataPoints": 110,
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "sum(count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"auth.attempt\"} [$__auto]))",
+     "queryType": "range",
+     "legendFormat": "Attempts over time"
+    }
+   ],
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "hidden",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "single",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "locale",
+     "decimals": 0,
+     "min": 0,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#338ced"
+     },
+     "custom": {
+      "drawStyle": "bars",
+      "barAlignment": 1,
+      "fillOpacity": 85,
+      "lineWidth": 0,
+      "barWidthFactor": 0.8,
+      "axisBorderShow": false
+     }
+    },
+    "overrides": []
+   },
+   "id": 5,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 4,
+    "w": 24,
+    "h": 6
+   }
+  },
+  {
+   "type": "table",
+   "title": "Names",
+   "description": "",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "topk(20, sum by (user) (count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"auth.attempt\"} | json user=\"user.name\", password=\"honeypot.auth.password\", outcome=\"event.outcome\" [$__range])))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "sortBy": [
+     {
+      "displayName": "Attempts",
+      "desc": true
+     }
+    ]
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "auto",
+      "inspect": true,
+      "filterable": false
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Attempts"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 170
+       },
+       {
+        "id": "unit",
+        "value": "locale"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "text"
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       },
+       {
+        "id": "min",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "transformations": [
+    {
+     "id": "labelsToFields",
+     "options": {
+      "mode": "columns"
+     }
+    },
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "user": 0,
+       "Value #A": 1,
+       "Value": 2
+      },
+      "renameByName": {
+       "user": "Name",
+       "Value #A": "Attempts",
+       "Value": "Attempts"
+      }
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Attempts",
+        "desc": true
+       }
+      ]
+     }
+    }
+   ],
+   "id": 6,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 10,
+    "w": 7,
+    "h": 16
+   }
+  },
+  {
+   "type": "table",
+   "title": "Passwords",
+   "description": "Empty passwords are not in this list",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "topk(20, sum by (password) (count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"auth.attempt\"} | json user=\"user.name\", password=\"honeypot.auth.password\", outcome=\"event.outcome\" | password!=\"\" [$__range])))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "sortBy": [
+     {
+      "displayName": "Attempts",
+      "desc": true
+     }
+    ]
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "auto",
+      "inspect": true,
+      "filterable": false
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Attempts"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 170
+       },
+       {
+        "id": "unit",
+        "value": "locale"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "text"
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       },
+       {
+        "id": "min",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "transformations": [
+    {
+     "id": "labelsToFields",
+     "options": {
+      "mode": "columns"
+     }
+    },
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "password": 0,
+       "Value #A": 1,
+       "Value": 2
+      },
+      "renameByName": {
+       "password": "Password",
+       "Value #A": "Attempts",
+       "Value": "Attempts"
+      }
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Attempts",
+        "desc": true
+       }
+      ]
+     }
+    }
+   ],
+   "id": 7,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 7,
+    "y": 10,
+    "w": 8,
+    "h": 16
+   }
+  },
+  {
+   "type": "table",
+   "title": "Names with passwords",
+   "description": "",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "topk(20, sum by (user, password) (count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"auth.attempt\"} | json user=\"user.name\", password=\"honeypot.auth.password\", outcome=\"event.outcome\" | password!=\"\" [$__range])))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "sortBy": [
+     {
+      "displayName": "Attempts",
+      "desc": true
+     }
+    ]
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "auto",
+      "inspect": true,
+      "filterable": false
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Attempts"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 170
+       },
+       {
+        "id": "unit",
+        "value": "locale"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "text"
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       },
+       {
+        "id": "min",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "transformations": [
+    {
+     "id": "labelsToFields",
+     "options": {
+      "mode": "columns"
+     }
+    },
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "user": 0,
+       "password": 1,
+       "Value #A": 2,
+       "Value": 3
+      },
+      "renameByName": {
+       "user": "Name",
+       "password": "Password",
+       "Value #A": "Attempts",
+       "Value": "Attempts"
+      }
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Attempts",
+        "desc": true
+       }
+      ]
+     }
+    }
+   ],
+   "id": 8,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 15,
+    "y": 10,
+    "w": 9,
+    "h": 16
+   }
+  },
+  {
+   "type": "table",
+   "title": "Got in with",
+   "description": "The accounts in honeypot.toml, and those that attackers have added",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "topk(20, sum by (user, password) (count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"auth.attempt\"} | json user=\"user.name\", password=\"honeypot.auth.password\", outcome=\"event.outcome\" | outcome=\"success\" [$__range])))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "sortBy": [
+     {
+      "displayName": "Logins",
+      "desc": true
+     }
+    ]
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "auto",
+      "inspect": true,
+      "filterable": false
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Logins"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 170
+       },
+       {
+        "id": "unit",
+        "value": "locale"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "text"
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#00a888"
+        }
+       },
+       {
+        "id": "min",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "transformations": [
+    {
+     "id": "labelsToFields",
+     "options": {
+      "mode": "columns"
+     }
+    },
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "user": 0,
+       "password": 1,
+       "Value #A": 2,
+       "Value": 3
+      },
+      "renameByName": {
+       "user": "Name",
+       "password": "Password",
+       "Value #A": "Logins",
+       "Value": "Logins"
+      }
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Logins",
+        "desc": true
+       }
+      ]
+     }
+    }
+   ],
+   "id": 9,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 26,
+    "w": 12,
+    "h": 9
+   }
+  },
+  {
+   "type": "table",
+   "title": "Keys",
+   "description": "Public keys that were offered",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "honeypot-loki"
+     },
+     "expr": "topk(20, sum by (key, type) (count_over_time({job=\"honeypot\", sensor=~\"$sensor\", action=\"auth.attempt\"} | json key=\"honeypot.auth.key_fingerprint\", type=\"honeypot.auth.key_type\" | key!=\"\" [$__range])))",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "sortBy": [
+     {
+      "displayName": "Attempts",
+      "desc": true
+     }
+    ]
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "auto",
+      "inspect": true,
+      "filterable": false
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Attempts"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 170
+       },
+       {
+        "id": "unit",
+        "value": "locale"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "text"
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       },
+       {
+        "id": "min",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Type"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 130
+       }
+      ]
+     }
+    ]
+   },
+   "transformations": [
+    {
+     "id": "labelsToFields",
+     "options": {
+      "mode": "columns"
+     }
+    },
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "key": 0,
+       "type": 1,
+       "Value #A": 2,
+       "Value": 3
+      },
+      "renameByName": {
+       "key": "Fingerprint",
+       "type": "Type",
+       "Value #A": "Attempts",
+       "Value": "Attempts"
+      }
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Attempts",
+        "desc": true
+       }
+      ]
+     }
+    }
+   ],
+   "id": 10,
+   "datasource": {
+    "type": "loki",
+    "uid": "honeypot-loki"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 26,
+    "w": 12,
+    "h": 9
+   }
+  }
+ ],
+ "templating": {
+  "list": [
+   {
+    "name": "sensor",
+    "label": "Honeypot",
+    "type": "query",
+    "datasource": {
+     "type": "loki",
+     "uid": "honeypot-loki"
+    },
+    "query": {
+     "label": "sensor",
+     "stream": "{job=\"honeypot\"}",
+     "type": 1,
+     "refId": "v"
+    },
+    "definition": "",
+    "includeAll": true,
+    "allValue": ".+",
+    "multi": true,
+    "refresh": 2,
+    "sort": 1,
+    "current": {
+     "text": [
+      "All"
+     ],
+     "value": [
+      "$__all"
+     ]
+    }
+   }
+  ]
+ },
+ "links": [
+  {
+   "type": "dashboards",
+   "tags": [
+    "honeypot"
+   ],
+   "title": "Dashboards",
+   "asDropdown": false,
+   "includeVars": false,
+   "keepTime": true,
+   "icon": "external link"
+  }
+ ]
+}

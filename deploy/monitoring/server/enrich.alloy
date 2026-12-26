@@ -1,0 +1,69 @@
+// Takes the events of the honeypots and adds where they come from. The address
+// is looked up in files on this server: nobody outside learns about it.
+
+loki.source.api "sensors" {
+  http {
+    listen_address = "0.0.0.0"
+    listen_port    = 3500
+  }
+  forward_to             = [loki.process.events.receiver]
+  use_incoming_timestamp = true
+}
+
+loki.process "events" {
+  forward_to = [loki.write.store.receiver]
+
+  stage.json {
+    expressions = {
+      time    = "\"@timestamp\"",
+      sensor  = "observer.name",
+      action  = "event.action",
+      ip      = "source.ip",
+      session = "honeypot.session_id",
+    }
+    drop_malformed = true
+  }
+  stage.timestamp {
+    source = "time"
+    format = "RFC3339Nano"
+  }
+
+  stage.geoip {
+    db      = "/etc/geoip/country.mmdb"
+    source  = "ip"
+    db_type = "country"
+  }
+  stage.geoip {
+    db      = "/etc/geoip/asn.mmdb"
+    source  = "ip"
+    db_type = "asn"
+  }
+
+  // Few different values each, as Loki keeps a separate file for every
+  // combination of labels. Everything else is structured metadata.
+  stage.static_labels {
+    values = { job = "honeypot" }
+  }
+  stage.labels {
+    values = { sensor = "", action = "" }
+  }
+  stage.label_keep {
+    values = ["job", "sensor", "action"]
+  }
+  stage.structured_metadata {
+    values = {
+      ip           = "",
+      session      = "",
+      country      = "geoip_country_name",
+      country_code = "geoip_country_code",
+      network      = "geoip_autonomous_system_organization",
+    }
+  }
+}
+
+loki.write "store" {
+  endpoint {
+    url                 = "http://loki:3100/loki/api/v1/push"
+    max_backoff_retries = 0
+  }
+}

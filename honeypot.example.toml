@@ -1,0 +1,44 @@
+# Copy to honeypot.toml and adjust. The values shown are the defaults.
+
+# Name of this sensor, written to every event.
+sensor_id = "sensor-01"
+
+[log]
+dir = "data/events"
+max_file_mb = 100
+# The oldest files are deleted to stay below this, or once past retention.
+max_total_mb = 5000
+retention_days = 90
+
+# Connection limits are shared by all services. A source is one IPv4 address
+# or one IPv6 /64 network.
+[limits]
+max_connections = 500
+max_connections_per_source = 10
+rate_per_minute = 60
+idle_timeout = "2m"
+session_timeout = "30m"
+# Memory in MB for the files of all attackers together. One attacker gets up to
+# 32 MB. Beyond that, files seem to grow, but their contents are not kept.
+max_files_mb = 1024
+
+[ssh]
+listen = ":2222"
+# Has the host keys and a secret from which the fake server gets its own IDs and
+# addresses. Created on first start. Keep it, or the server seems to be another
+# one, and never copy it to another sensor or publish it.
+host_key_dir = "data/hostkeys"
+# Sent to every client. Should match the system the honeypot pretends to be.
+server_version = "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.20"
+# Name shown in the prompt. Give every sensor a different, ordinary one.
+hostname = "web01"
+# The address under which the internet sees this server. Only needed behind NAT,
+# as at most cloud providers: attackers ask web services for it.
+# public_ip = "203.0.113.10"
+
+# The only logins that succeed. Leave the table empty to reject everyone and
+# just collect credentials. Never use a password that is valid anywhere else.
+[ssh.accounts]
+root = "123456"
+admin = "admin"
+ubuntu = "ubuntu"
